@@ -6,7 +6,7 @@ const createProviderSchema = z.object({
   type: z.enum(AI_PROVIDER_TYPES),
   name: z.string().min(1).optional(),
   baseUrl: z.string().url().optional().nullable(),
-  apiKey: z.string().optional().nullable(),
+  apiKey: z.string().max(4096).optional().nullable(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -36,10 +36,10 @@ export default defineEventHandler(async (event) => {
     type: parsed.type,
     name: parsed.name || parsed.type,
     baseUrl: parsed.baseUrl ?? null,
-    apiKey: parsed.apiKey ?? null,
+    apiKey: parsed.apiKey || null,
     createdAt: now,
     updatedAt: now,
   }).run()
 
-  return db.select().from(aiProviders).where(eq(aiProviders.id, id)).get()
+  return toPublicProvider(db.select().from(aiProviders).where(eq(aiProviders.id, id)).get()!)
 })

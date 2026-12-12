@@ -15,17 +15,23 @@ const meta = computed(() => AI_PROVIDER_META[props.provider.type as AIProviderTy
 
 // ─── Form State ──────────────────────────────────────────────────────────────
 
-const apiKey = ref(props.provider.apiKey ?? '')
+// The API key is write-only: the server never sends it back. The field starts
+// empty; leaving it empty keeps the stored key.
+const apiKey = ref('')
+const hasApiKey = ref(props.provider.hasApiKey)
 const baseUrl = ref(props.provider.baseUrl ?? meta.value?.defaultBaseUrl ?? '')
 const saving = ref(false)
+const removingKey = ref(false)
 
 async function saveCredentials() {
   saving.value = true
   try {
-    await updateAIProvider(props.provider.id, {
-      apiKey: apiKey.value || null,
+    const updated = await updateAIProvider(props.provider.id, {
+      apiKey: apiKey.value || undefined,
       baseUrl: baseUrl.value || null,
     })
+    hasApiKey.value = updated.hasApiKey
+    apiKey.value = ''
     toast.add({ title: 'Credentials saved', color: 'success', icon: 'i-lucide-check' })
     // Refresh models after saving credentials (API key might enable more models)
     await fetchModels()
@@ -36,6 +42,23 @@ async function saveCredentials() {
   }
   finally {
     saving.value = false
+  }
+}
+
+async function removeApiKey() {
+  removingKey.value = true
+  try {
+    const updated = await updateAIProvider(props.provider.id, { clearApiKey: true })
+    hasApiKey.value = updated.hasApiKey
+    apiKey.value = ''
+    toast.add({ title: 'API key removed', color: 'success', icon: 'i-lucide-check' })
+  }
+  catch (error) {
+    toast.add({ title: 'Failed to remove key', color: 'error', icon: 'i-lucide-x' })
+    console.error(error)
+  }
+  finally {
+    removingKey.value = false
   }
 }
 
@@ -145,21 +168,41 @@ async function toggleModel(model: ModelInfo) {
       <!-- API Key -->
       <div v-if="meta?.needsApiKey" class="space-y-1">
         <label class="text-sm font-medium">API Key</label>
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <UInput
             v-model="apiKey"
             type="password"
-            placeholder="sk-..."
+            autocomplete="off"
+            :placeholder="hasApiKey ? 'Key saved. Enter a new one to replace it' : 'sk-...'"
             class="flex-1"
+            size="lg"
           />
-          <UButton
-            :loading="saving"
-            @click="saveCredentials"
-          >
-            Save
-          </UButton>
+          <div class="flex gap-2">
+            <UButton
+              :loading="saving"
+              size="lg"
+              class="flex-1 justify-center sm:flex-none"
+              @click="saveCredentials"
+            >
+              Save
+            </UButton>
+            <UButton
+              v-if="hasApiKey"
+              :loading="removingKey"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              class="flex-1 justify-center sm:flex-none"
+              @click="removeApiKey"
+            >
+              Remove key
+            </UButton>
+          </div>
         </div>
-        <p class="text-xs text-muted">Stored locally on this device only.</p>
+        <p class="text-xs text-muted">
+          <template v-if="hasApiKey">A key is saved. It's never shown again.</template>
+          <template v-else>Stored on this machine only.</template>
+        </p>
       </div>
 
       <!-- Base URL -->

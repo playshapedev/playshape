@@ -15,7 +15,7 @@ export default defineEventHandler(() => {
       .all()
 
     return {
-      ...provider,
+      ...toPublicProvider(provider),
       models,
     }
   })
