@@ -558,3 +558,17 @@ export const iconCache = sqliteTable('icon_cache', {
   svg: text('svg').notNull(), // raw SVG content
   fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+// ─── Auth Sessions ───────────────────────────────────────────────────────────
+// Login sessions for the optional passcode gate (PLAYSHAPE_AUTH=1, used when
+// the app is served to other devices). The cookie holds a random token; only
+// its SHA-256 hash is stored here, so a copy of the database can't be used to
+// sign in. Sessions are tied to the passcode they were created under
+// (passcodeId), so setting a new passcode signs every device out.
+
+export const authSessions = sqliteTable('auth_sessions', {
+  id: text('id').primaryKey(), // SHA-256 hex of the session token
+  passcodeId: text('passcode_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+})

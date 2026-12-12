@@ -16,6 +16,20 @@ const sidebarItems: NavigationMenuItem[] = navigation.map(item => ({
 // ── Navbar: resolve current page from navigation structure ──────────────────
 const { titleOverride, tabsOverride, setTitle, setTabs } = useNavbar()
 
+// ── Sign out (only when the server's login gate is on) ─────────────────────
+const authStatus = useAuthStatus()
+const showSignOut = computed(() => !!authStatus.value?.enabled && authStatus.value.authenticated)
+const signingOut = ref(false)
+async function onSignOut() {
+  signingOut.value = true
+  try {
+    await logout()
+  }
+  finally {
+    signingOut.value = false
+  }
+}
+
 // Pages can set `noPadding: true` in definePageMeta to remove body padding.
 const noPadding = computed(() => !!route.meta.noPadding)
 
@@ -367,6 +381,19 @@ watch(sidebarVisible, (visible) => {
       <template #footer>
         <div class="min-w-0 w-full space-y-2 pb-3">
           <ProviderSwitcher />
+          <UButton
+            v-if="showSignOut"
+            icon="i-lucide-log-out"
+            color="neutral"
+            variant="ghost"
+            block
+            class="justify-start"
+            :loading="signingOut"
+            data-testid="sign-out"
+            @click="onSignOut"
+          >
+            Sign out
+          </UButton>
           <AppLogo />
         </div>
       </template>
