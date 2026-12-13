@@ -68,6 +68,7 @@ const menuItems = computed(() => [
             variant="ghost"
             color="neutral"
             size="sm"
+            :aria-label="`${meta?.label ?? 'Provider'} actions`"
           />
         </UDropdownMenu>
       </div>

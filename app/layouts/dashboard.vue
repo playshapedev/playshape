@@ -30,6 +30,17 @@ async function onSignOut() {
   }
 }
 
+// On phones the page's action buttons (44px each) would squeeze the title down
+// to a few letters, so the navbar wraps: title on the first row, actions below.
+const navbarUi = computed(() => ({
+  root: [
+    'max-md:flex-wrap max-md:h-auto max-md:min-h-(--ui-header-height) max-md:py-1 max-md:gap-y-0',
+    navTabs.value.length ? 'border-b-0' : '',
+  ].join(' '),
+  left: 'max-md:basis-full',
+  right: 'max-md:basis-full max-md:justify-end max-md:empty:hidden max-md:has-[#navbar-actions:empty]:hidden',
+}))
+
 // Pages can set `noPadding: true` in definePageMeta to remove body padding.
 const noPadding = computed(() => !!route.meta.noPadding)
 
@@ -403,7 +414,7 @@ watch(sidebarVisible, (visible) => {
     <div class="flex flex-1 min-w-0">
       <UDashboardPanel :ui="noPadding ? { body: 'p-0 sm:p-0 gap-0 sm:gap-0' } : undefined">
         <template #header>
-          <UDashboardNavbar :title="navTitle" :toggle="false" :ui="navTabs.length ? { root: 'border-b-0' } : undefined">
+          <UDashboardNavbar :title="navTitle" :toggle="false" :ui="navbarUi">
             <template #leading>
               <UButton
                 :icon="toggleIcon"
@@ -411,6 +422,8 @@ watch(sidebarVisible, (visible) => {
                 color="neutral"
                 size="sm"
                 class="electron-no-drag"
+                aria-label="Toggle navigation"
+                data-testid="nav-toggle"
                 @click="handleToggle"
               />
               <!-- Back button for detail/child pages -->
@@ -421,6 +434,7 @@ watch(sidebarVisible, (visible) => {
                 color="neutral"
                 variant="ghost"
                 size="sm"
+                aria-label="Back"
                 :to="navParent.path"
               />
             </template>
@@ -431,12 +445,12 @@ watch(sidebarVisible, (visible) => {
           </UDashboardNavbar>
 
           <!-- Tabbed navigation below navbar -->
-          <nav v-if="navTabs.length" class="flex items-center gap-0.5 px-4 sm:px-6 border-b border-default">
+          <nav v-if="navTabs.length" data-scroll-x class="flex items-center gap-0.5 px-4 sm:px-6 border-b border-default overflow-x-auto scrollbar-none">
             <NuxtLink
               v-for="tab in navTabs"
               :key="tab.path"
               :to="tabHref(tab)"
-              class="relative flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors"
+              class="relative flex shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors"
               :class="[
                 isTabActive(tab)
                   ? 'text-highlighted'
