@@ -3,8 +3,8 @@ import { eq, max } from 'drizzle-orm'
 import { projects, skills } from '~~/server/database/schema'
 
 const createSkillSchema = z.object({
-  name: z.string().trim().min(1, 'Skill name is required'),
-  description: z.string().trim().nullable().optional(),
+  name: z.string().trim().min(1, 'Skill name is required').max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
 })
 
 export default defineEventHandler(async (event) => {

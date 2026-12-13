@@ -117,6 +117,9 @@ async function handleSaveSkills() {
     showSkillsModal.value = false
     // Update in place rather than refetching, so unsaved form edits aren't reset
     if (activity.value) activity.value = { ...activity.value, skillIds: result.skillIds }
+    // The project's skill list (shared with the Skills tab) shows where each
+    // skill is practiced, so refresh it now that the links changed.
+    void refreshProjectSkills()
     toast.add({ title: 'Skills updated', color: 'success' })
   }
   catch (e: unknown) {
@@ -444,6 +447,8 @@ watch(formData, () => {
         color="neutral"
         variant="ghost"
         size="sm"
+        :aria-label="linkedSkillCount ? `Skills practiced (${linkedSkillCount})` : 'Skills practiced'"
+        data-testid="activity-skills"
         @click="openSkills"
       />
     </UTooltip>

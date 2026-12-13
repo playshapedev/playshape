@@ -3,7 +3,7 @@ import { eq, and, inArray } from 'drizzle-orm'
 import { courses, courseSections, activities, activitySkills, skills } from '~~/server/database/schema'
 
 const setActivitySkillsSchema = z.object({
-  skillIds: z.array(z.string().min(1)),
+  skillIds: z.array(z.string().min(1).max(64)).max(500),
 })
 
 /**

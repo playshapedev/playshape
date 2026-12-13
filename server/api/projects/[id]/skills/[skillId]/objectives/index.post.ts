@@ -3,9 +3,9 @@ import { eq, and, max } from 'drizzle-orm'
 import { skills, objectives } from '~~/server/database/schema'
 
 const createObjectiveSchema = z.object({
-  statement: z.string().trim().min(1, 'Objective statement is required'),
-  conditions: z.string().trim().nullable().optional(),
-  criteria: z.string().trim().nullable().optional(),
+  statement: z.string().trim().min(1, 'Objective statement is required').max(1000),
+  conditions: z.string().trim().max(1000).nullable().optional(),
+  criteria: z.string().trim().max(1000).nullable().optional(),
 })
 
 export default defineEventHandler(async (event) => {

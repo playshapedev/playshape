@@ -243,4 +243,27 @@ describe('Skills API', () => {
     expect(del.status).toBe(204)
     expect(detail.data.skillIds).toEqual([])
   })
+
+  it('rejects over-long text and oversized link lists with 400', async () => {
+    const project = await createProject()
+    const skillsUrl = `/api/projects/${project.id}/skills`
+    expect((await api(skillsUrl, { method: 'POST', body: { name: 'x'.repeat(201) } })).status).toBe(400)
+    expect((await api(skillsUrl, { method: 'POST', body: { name: 'Ok', description: 'x'.repeat(2001) } })).status).toBe(400)
+
+    const skill = await createSkill(project.id, 'Listen actively')
+    expect((await api(`${skillsUrl}/${skill.id}`, { method: 'PATCH', body: { name: 'x'.repeat(201) } })).status).toBe(400)
+
+    const objectivesUrl = `${skillsUrl}/${skill.id}/objectives`
+    expect((await api(objectivesUrl, { method: 'POST', body: { statement: 'x'.repeat(1001) } })).status).toBe(400)
+    expect((await api(objectivesUrl, { method: 'POST', body: { statement: 'Ok', criteria: 'x'.repeat(1001) } })).status).toBe(400)
+    const objective = (await api<{ id: string }>(objectivesUrl, { method: 'POST', body: { statement: 'Restate the issue' } })).data
+    expect((await api(`${objectivesUrl}/${objective.id}`, { method: 'PATCH', body: { conditions: 'x'.repeat(1001) } })).status).toBe(400)
+
+    const { url } = await createActivity(project.id)
+    const tooMany = Array.from({ length: 501 }, () => crypto.randomUUID())
+    expect((await api(`${url}/skills`, { method: 'PUT', body: { skillIds: tooMany } })).status).toBe(400)
+
+    // Limits are inclusive: the maximum lengths are accepted.
+    expect((await api(skillsUrl, { method: 'POST', body: { name: 'x'.repeat(200), description: 'y'.repeat(2000) } })).status).toBe(200)
+  })
 })

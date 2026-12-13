@@ -138,13 +138,30 @@ async function handleSaveObjective() {
   }
 }
 
-async function handleDeleteObjective(skillId: string, objectiveId: string) {
+// Deleting an objective asks first: on a phone the × is easy to hit by accident.
+const objectiveToDelete = ref<{ skillId: string, id: string, statement: string } | null>(null)
+const showDeleteObjectiveModal = ref(false)
+const deletingObjective = ref(false)
+
+function confirmDeleteObjective(skillId: string, objective: { id: string, statement: string }) {
+  objectiveToDelete.value = { skillId, id: objective.id, statement: objective.statement }
+  showDeleteObjectiveModal.value = true
+}
+
+async function handleDeleteObjective() {
+  if (!objectiveToDelete.value) return
+  deletingObjective.value = true
   try {
-    await deleteObjective(projectId, skillId, objectiveId)
+    await deleteObjective(projectId, objectiveToDelete.value.skillId, objectiveToDelete.value.id)
+    showDeleteObjectiveModal.value = false
     await refresh()
+    toast.add({ title: 'Objective deleted', color: 'success' })
   }
   catch (e: unknown) {
     showError('Failed to delete objective', e)
+  }
+  finally {
+    deletingObjective.value = false
   }
 }
 </script>
@@ -201,6 +218,7 @@ async function handleDeleteObjective(skillId: string, objectiveId: string) {
               color="neutral"
               variant="ghost"
               size="xs"
+              :aria-label="`Edit skill ${skill.name}`"
               @click="openEditSkill(skill)"
             />
             <UButton
@@ -208,6 +226,7 @@ async function handleDeleteObjective(skillId: string, objectiveId: string) {
               color="error"
               variant="ghost"
               size="xs"
+              :aria-label="`Delete skill ${skill.name}`"
               @click="confirmDeleteSkill(skill)"
             />
           </div>
@@ -246,12 +265,14 @@ async function handleDeleteObjective(skillId: string, objectiveId: string) {
                 <span class="font-medium">Criteria:</span> {{ objective.criteria }}
               </p>
             </div>
-            <div class="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            <!-- Shown on hover with a mouse; always visible on touch screens and when focused. -->
+            <div class="flex items-center gap-1 shrink-0 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100">
               <UButton
                 icon="i-lucide-pencil"
                 color="neutral"
                 variant="ghost"
                 size="xs"
+                aria-label="Edit objective"
                 @click="openEditObjective(skill, objective)"
               />
               <UButton
@@ -259,7 +280,8 @@ async function handleDeleteObjective(skillId: string, objectiveId: string) {
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                @click="handleDeleteObjective(skill.id, objective.id)"
+                aria-label="Delete objective"
+                @click="confirmDeleteObjective(skill.id, objective)"
               />
             </div>
           </div>
@@ -382,5 +404,15 @@ async function handleDeleteObjective(skillId: string, objectiveId: string) {
     confirm-color="error"
     :loading="deletingSkill"
     @confirm="handleDeleteSkill"
+  />
+
+  <ConfirmModal
+    v-model:open="showDeleteObjectiveModal"
+    title="Delete Objective"
+    :description="`Delete the objective &quot;${objectiveToDelete?.statement}&quot;?`"
+    confirm-label="Delete"
+    confirm-color="error"
+    :loading="deletingObjective"
+    @confirm="handleDeleteObjective"
   />
 </template>
