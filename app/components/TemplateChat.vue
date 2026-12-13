@@ -150,7 +150,7 @@ defineExpose({ reportPreviewError })
 function isPreviewErrorMessage(msg: UIMessage): boolean {
   if (msg.role !== 'user') return false
   const textPart = msg.parts.find(p => p.type === 'text') as { type: 'text'; text: string } | undefined
-  return textPart?.text.startsWith('[Preview Error]') ?? false
+  return isPreviewErrorReport(textPart?.text)
 }
 
 function filterMessages(messages: UIMessage[]): UIMessage[] {

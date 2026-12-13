@@ -1,0 +1,19 @@
+# systemd user unit for the Playshape phone server.
+# Installed to ~/.config/systemd/user/playshape.service by install.sh.
+[Unit]
+Description=Playshape phone server (127.0.0.1 only; published with tailscale serve)
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/playshape/server.env
+WorkingDirectory=%h/.local/share/playshape/app
+ExecStart=/usr/bin/env node .output/server/index.mjs
+Restart=on-failure
+RestartSec=5
+# New files (database, uploads, auth.json) readable by this user only.
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

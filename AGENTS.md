@@ -212,7 +212,7 @@ We follow a **4-tier testing strategy** (details in `TESTING.md`). CI (`.github/
 1. **Tier 1: Static Analysis** — `pnpm lint` + `pnpm typecheck` (app, server, and test code)
 2. **Tier 2: Logic Tests** — Pure functions tested with Vitest in a plain Node environment
 3. **Tier 3: Integration Tests** — API route handlers run in-process against a throwaway SQLite database
-4. **Tier 4: E2E Tests** — Full workflows (reserved for critical paths when they stabilize)
+4. **Tier 4: E2E Tests** — Playwright against the production build at phone size (`tests/e2e/`, `pnpm build && pnpm test:e2e`). Uses a mock OpenAI-compatible model; never a real provider
 
 #### Test Organization
 
@@ -298,6 +298,13 @@ Templates are reusable activity blueprints created through AI-assisted conversat
 2. **Vue 3 component** — A single-file component (stored as a string) that renders the activity using the input data as props
 3. **Chat history** — The conversation messages are persisted so users can resume editing
 
+### Phone Layout
+
+Production builds use hash routing (`/#/projects`, see `modules/electron.ts`), so the phone server serves one SPA shell at `/`. Below 768px (`useIsPhone()`):
+- The sidebar becomes a slide-over menu opened from the navbar button.
+- Chat + preview editors (templates, activities, assets, document generation) show a `MobilePaneTabs` Chat / Preview switcher instead of the resizable split.
+- `app/assets/css/main.css` gives every control a 44×44px minimum (switches and checkboxes get an invisible 44px hit area). Give icon-only buttons an `aria-label`.
+
 ### Template Editor Architecture
 
 The editor page (`/templates/:id`) is a two-panel layout:
@@ -370,6 +377,13 @@ Tokens default to the app's current theme (playshape primary color, slate neutra
 ---
 
 ## Security Considerations
+
+- **Login gate (serving to other devices)**: Set `PLAYSHAPE_AUTH=1` to require a passcode for every page and `/api` route (`server/middleware/auth.ts`). The passcode is stored only as a scrypt hash in `auth.json` next to the database (set with `pnpm set-passcode`); sessions are server-side rows holding a SHA-256 of the cookie token. The desktop app leaves the gate off. New public routes must be added to `isPublicPath()` in `server/utils/auth/config.ts` deliberately; everything else is gated by default.
+- **API keys are write-only**: No API response may include a stored key. Return provider rows through `toPublicProvider()` (`hasApiKey` instead of the key). A blank key on update keeps the stored one; `clearApiKey: true` removes it. `tests/integration/api/apiKeys.test.ts` scans every parameterless GET route for leaked keys.
+- **Dev-only routes**: Guard with `import.meta.dev`, never `NODE_ENV`, so a production build started without `NODE_ENV` can't expose them.
+- **Template preview is untrusted code**: Template components are written by the AI, so `/preview` runs in an opaque origin: the iframe's `sandbox` has no `allow-same-origin`, and `/preview` sends a CSP `sandbox` header that also covers the popup and the desktop thumbnail window (`server/utils/auth/previewIsolation.ts`). Never add `allow-same-origin`, `allow-top-navigation` or `allow-popups-to-escape-sandbox`. The preview gets no session: uploaded images/videos are fetched by the app and passed in as Blobs (`app/utils/previewMedia.ts`), and only public resources (`/nuxt-ui/*`, `/api/icons/*`) are reachable without one. `server/middleware/crossSite.ts` refuses `/api` requests marked cross-site (`Origin: null`, `Sec-Fetch-Site: cross-site|same-site`) except read-only embedding of icons and asset media, which also protects the desktop app. `localStorage`/`sessionStorage` are in-memory stand-ins inside the preview. `tests/e2e/previewIsolation.spec.ts` runs a hostile template to prove it.
+- **Dependencies**: CI fails on any high or critical `pnpm audit --prod` finding. That gate does **not** cover devDependencies that the build bundles into what ships (Nuxt/Nitro runtime such as `h3` and `devalue`, Nuxt UI's editor libraries in the browser bundle, Electron itself), so check `pnpm audit` for those too. Prefer upgrading the direct dependency; when only a transitive one is vulnerable, add a `pnpm.overrides` entry scoped to the vulnerable range (e.g. `"ws@>=8.0.0 <8.23.0": "^8.23.0"`) and remove it once upstream ships the fix. `.npmrc` sets `minimum-release-age=20160`, so pnpm never installs a version younger than 14 days.
+- **Server binding**: A production server refuses to start on anything but loopback unless the login gate is on (`server/plugins/serverBinding.ts`). The phone server listens on 127.0.0.1 and is published with `tailscale serve`.
 
 - **API keys**: Stored using platform-specific secure storage — Electron's `safeStorage` (OS keychain) on desktop, iOS Keychain / Android Keystore via Capacitor plugin on mobile. Never persisted in SQLite or config files.
 - **LLM outputs**: Always validated with Zod before use. Never `eval()` or `innerHTML` raw LLM output.

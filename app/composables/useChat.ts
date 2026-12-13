@@ -225,11 +225,17 @@ export function useChat(
    *
    * @returns 'sent' if sent immediately, 'queued' if added to queue, 'queue-full' if queue is full
    */
+  // Automatic preview error reports since the user's last own message.
+  let consecutivePreviewErrorReports = 0
+
   function sendMessage(content: string, files?: FileUIPart[]): SendMessageResult {
     // Validate content
     if (!content.trim() && (!files || files.length === 0)) {
       return 'sent' // Nothing to send, treat as success
     }
+
+    // A message from the user re-enables automatic preview error reports.
+    if (!isPreviewErrorReport(content)) consecutivePreviewErrorReports = 0
 
     // If streaming or submitted, queue the message
     if (chat.status === 'streaming' || chat.status === 'submitted') {
@@ -266,11 +272,15 @@ export function useChat(
     if (!supportsPreviewErrors) return
     if (!lastResponseHadUpdate.value) return
     if (chat.status !== 'ready') return
+    // The error text comes from template code (untrusted): never let it drive
+    // an endless AI loop. After a few reports in a row, wait for the user.
+    if (consecutivePreviewErrorReports >= MAX_CONSECUTIVE_PREVIEW_ERROR_REPORTS) return
 
     // Clear the flag so we don't report the same error repeatedly
     lastResponseHadUpdate.value = false
+    consecutivePreviewErrorReports++
 
-    sendMessage(`[Preview Error] The component failed to render with this error:\n\n${error}\n\nPlease fix the issue.`)
+    sendMessage(formatPreviewErrorReport(error))
   }
 
   /**

@@ -35,8 +35,13 @@ export function routeFromFile(file: string): { path: string, method?: RouterMeth
 }
 
 const modules = import.meta.glob<{ default: EventHandler }>('../../../server/api/**/*.ts')
+const middleware = import.meta.glob<{ default: EventHandler }>('../../../server/middleware/*.ts', { eager: true })
 
 const app = createApp()
+// Server middleware runs before every route, as in Nitro (alphabetical order).
+for (const file of Object.keys(middleware).sort()) {
+  app.use(middleware[file]!.default)
+}
 const router = createRouter()
 for (const [file, load] of Object.entries(modules)) {
   const { path, method } = routeFromFile(file)
@@ -58,15 +63,16 @@ export interface ApiResponse<T> {
  */
 export async function api<T = unknown>(
   path: string,
-  options: { method?: string, body?: unknown } = {},
+  options: { method?: string, body?: unknown, headers?: Record<string, string> } = {},
 ): Promise<ApiResponse<T>> {
-  const init: RequestInit = { method: options.method ?? 'GET' }
+  const headers: Record<string, string> = { ...options.headers }
+  const init: RequestInit = { method: options.method ?? 'GET', headers }
   if (options.body !== undefined) {
     init.body = JSON.stringify(options.body)
-    init.headers = { 'content-type': 'application/json' }
+    headers['content-type'] = 'application/json'
   }
 
-  const res = await handle(new Request(`http://localhost${path}`, init))
+  const res = await handle(new Request(`http://localhost${path}`, { ...init, redirect: 'manual' }))
   const type = res.headers.get('content-type') ?? ''
 
   let data: unknown = null

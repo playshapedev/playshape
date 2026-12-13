@@ -69,4 +69,10 @@ describe('validateDataAgainstSchema', () => {
     expect(validateDataAgainstSchema({ hero: null }, schema).success).toBe(true)
     expect(validateDataAgainstSchema({ hero: { assetId: 'a' } }, schema).success).toBe(false)
   })
+
+  it('accepts any value, or none, for a field type it does not know (legacy data)', () => {
+    const schema = [{ id: 'legacy', type: 'signature', label: 'Legacy', required: true }] as unknown as TemplateField[]
+    expect(validateDataAgainstSchema({ legacy: { anything: 1 } }, schema).success).toBe(true)
+    expect(validateDataAgainstSchema({}, schema).success).toBe(true)
+  })
 })

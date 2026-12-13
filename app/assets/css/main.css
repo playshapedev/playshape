@@ -289,3 +289,50 @@ html.electron .sidebar-overlay {
 .chat-prose hr { margin: 0.5em 0; border-color: var(--ui-border); }
 
 .chat-prose a { color: var(--ui-primary); text-decoration: underline; }
+
+/*
+ * ── Phone touch targets ──────────────────────────────────────────────────────
+ * On phone-width screens every control gets a 44×44px minimum (Apple HIG,
+ * WCAG 2.5.5) without changing each component's compact desktop size. :where()
+ * keeps specificity at zero so components can still opt out explicitly.
+ */
+@media (max-width: 767px) {
+  :where(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [role='combobox'], a[href], select, summary):not([role='switch'], [role='checkbox'], [role='radio']) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  :where(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file']), textarea):not(.monaco-editor *) {
+    min-height: 44px;
+  }
+
+  /* iOS Safari zooms the page into any focused field under 16px. */
+  input:not([type='checkbox'], [type='radio'], [type='range']), textarea:not(.monaco-editor *), select {
+    font-size: 16px !important;
+  }
+
+  /*
+   * Switches and checkboxes keep their look; an invisible pseudo-element
+   * extends the tappable area to 44×44px around them.
+   */
+  :where([role='switch'], [role='checkbox'], [role='radio']) {
+    position: relative;
+  }
+  :where([role='switch'], [role='checkbox'], [role='radio'])::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Horizontal scrollers (e.g. tab bars on phones) without a visible scrollbar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

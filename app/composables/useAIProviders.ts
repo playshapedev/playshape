@@ -1,6 +1,8 @@
-import type { aiProviders, aiModels } from '~~/server/database/schema'
+import type { aiModels } from '~~/server/database/schema'
+import type { PublicAIProvider } from '~~/server/utils/publicProvider'
 
-export type AIProvider = typeof aiProviders.$inferSelect
+/** A provider as the API returns it: the API key is never sent, only `hasApiKey`. */
+export type AIProvider = PublicAIProvider
 export type AIModel = typeof aiModels.$inferSelect
 export type AIProviderType = 'ollama' | 'lmstudio' | 'openai' | 'anthropic' | 'fireworks' | 'replicate' | 'fal' | 'together'
 export type AIModelPurpose = 'text' | 'image'
@@ -38,7 +40,10 @@ export async function createAIProvider(data: {
 export async function updateAIProvider(id: string, data: {
   name?: string
   baseUrl?: string | null
+  /** A new key. Leave blank to keep the stored one. */
   apiKey?: string | null
+  /** Remove the stored key. */
+  clearApiKey?: boolean
 }) {
   return $fetch<AIProvider>(`/api/settings/ai-providers/${id}`, {
     method: 'PATCH',

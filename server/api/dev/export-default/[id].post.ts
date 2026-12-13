@@ -14,8 +14,9 @@ import type { TemplateField, TemplateDependency } from '~~/server/database/schem
  * promote it to a bundled default.
  */
 export default defineEventHandler(async (event) => {
-  // Only available in development
-  if (process.env.NODE_ENV === 'production') {
+  // Only available when running the Nuxt dev server. Checking NODE_ENV isn't
+  // enough: a production build started without NODE_ENV would expose it.
+  if (!import.meta.dev) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
 

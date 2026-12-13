@@ -1,4 +1,3 @@
-import { PDFParse } from 'pdf-parse'
 import mammoth from 'mammoth'
 import JSZip from 'jszip'
 
@@ -31,6 +30,9 @@ export async function extractText(
 
 async function extractPdf(buffer: Buffer): Promise<ExtractionResult> {
   try {
+    // Imported lazily: pdfjs needs @napi-rs/canvas at load time, and a
+    // missing native build should break PDF import, not server startup.
+    const { PDFParse } = await import('pdf-parse')
     const pdf = new PDFParse({ data: new Uint8Array(buffer) })
     const result = await pdf.getText()
     await pdf.destroy()

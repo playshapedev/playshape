@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+
 export default defineNuxtConfig({
   ssr: false,
 
@@ -40,6 +44,11 @@ export default defineNuxtConfig({
     // Native addons can't be bundled by Nitro
     rollupConfig: {
       external: ['better-sqlite3', '@xenova/transformers', 'ollama-ai-provider-v2'],
+    },
+    externals: {
+      // pdfjs-dist (via pdf-parse) loads this native module dynamically, so
+      // Nitro's file tracing misses it and the built server can't parse PDFs.
+      traceInclude: [require.resolve('@napi-rs/canvas')],
     },
     serverAssets: [
       { baseName: 'prompts', dir: '../server/prompts' },

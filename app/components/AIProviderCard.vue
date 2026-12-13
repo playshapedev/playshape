@@ -16,7 +16,7 @@ const meta = computed(() => AI_PROVIDER_META[props.provider.type as AIProviderTy
 const textModels = computed(() => props.provider.models.filter(m => m.purpose === 'text'))
 const imageModels = computed(() => props.provider.models.filter(m => m.purpose === 'image'))
 
-const hasApiKey = computed(() => !!props.provider.apiKey)
+const hasApiKey = computed(() => props.provider.hasApiKey)
 
 const menuItems = computed(() => [
   [
@@ -68,6 +68,7 @@ const menuItems = computed(() => [
             variant="ghost"
             color="neutral"
             size="sm"
+            :aria-label="`${meta?.label ?? 'Provider'} actions`"
           />
         </UDropdownMenu>
       </div>

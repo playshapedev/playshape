@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PREVIEW_SANDBOX } from '~~/server/utils/auth/previewIsolation'
 import { marked } from 'marked'
 import type { Brand } from '~/composables/useBrands'
 import {
@@ -252,15 +253,12 @@ const popupReady = ref(false)
 const isPopupOpen = computed(() => !!popupWindow.value && !popupWindow.value.closed)
 
 /**
- * Whether the iframe needs allow-same-origin.
- * Required for:
- * - Nuxt UI components (ES module imports need same-origin)
- * - Activity tools (they may load web workers, dynamic scripts, etc.)
- * 
- * We always enable allow-same-origin now because Nuxt UI component loading
- * requires ES module dynamic imports, which fail from a null/opaque origin.
+ * Sandbox flags for the preview iframe. No allow-same-origin: template code is
+ * written by the AI, so it runs in an opaque origin with no access to the
+ * app's session, storage or DOM. /preview also sends the same flags as a CSP
+ * header, which covers the popup window. See server/utils/auth/previewIsolation.ts.
  */
-const needsSameOrigin = computed(() => true)
+const iframeSandbox = PREVIEW_SANDBOX
 
 /**
  * Merge all dependencies from main component and slot content.
@@ -359,12 +357,12 @@ function onIframeMessage(event: MessageEvent) {
     // Now it's ready to receive component updates.
     if (isFromIframe) {
       iframeReady.value = true
-      sendUpdate()
+      void sendUpdate()
       if (props.brand) sendBrand()
     }
     else if (isFromPopup) {
       popupReady.value = true
-      sendUpdate()
+      void sendUpdate()
       if (props.brand) sendBrand()
     }
   }
@@ -494,11 +492,20 @@ function buildUpdatePayload() {
   }
 }
 
+// Uploaded images/videos, downloaded once with the app's session and passed to
+// the sandboxed preview as Blobs (it has no session of its own).
+const mediaCache = new Map<string, Promise<Blob | null>>()
+let updateSeq = 0
+
 /**
  * Send the current SFC source and data to the iframe for rendering.
  */
-function sendUpdate() {
-  const payload = buildUpdatePayload()
+async function sendUpdate() {
+  const seq = ++updateSeq
+  const base = buildUpdatePayload()
+  const media = await loadPreviewMedia(collectMediaUrls(base.data, base.slotContent?.data), mediaCache)
+  if (seq !== updateSeq) return // a newer update was sent while media loaded
+  const payload = { ...base, media }
   if (iframeRef.value?.contentWindow) {
     iframeRef.value.contentWindow.postMessage(payload, '*')
   }
@@ -512,7 +519,7 @@ function sendUpdate() {
 watch(() => [props.componentSource, props.data, props.slotContent], () => {
   if (iframeReady.value) {
     previewError.value = null
-    sendUpdate()
+    void sendUpdate()
   }
 }, { deep: true })
 
@@ -682,6 +689,8 @@ defineExpose({ generateThumbnail })
             size="xs"
             variant="ghost"
             :color="isPopupOpen ? 'primary' : 'neutral'"
+            :aria-label="isPopupOpen ? 'Close popup' : 'Open preview in a new window'"
+            data-testid="preview-popup"
             @click="isPopupOpen ? closePopup() : openPopup()"
           />
         </UTooltip>
@@ -702,7 +711,7 @@ defineExpose({ generateThumbnail })
         <iframe
           ref="iframeRef"
           :src="iframeSrc"
-          :sandbox="needsSameOrigin ? 'allow-scripts allow-same-origin' : 'allow-scripts'"
+          :sandbox="iframeSandbox"
           class="w-full h-full border-0"
           title="Template Preview"
           @load="onIframeLoad"
