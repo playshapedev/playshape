@@ -54,6 +54,10 @@ These beliefs shape every decision we make in this project:
 - [ ] Auto-updates
 - [ ] Activity type system (branching scenarios, role-plays, assessments, etc.)
 
+## Use it from your phone
+
+You can run Playshape on an always-on machine and use it from your phone over Tailscale, behind a passcode. See [scripts/phone-server/README.md](scripts/phone-server/README.md).
+
 ## Contributing
 
 We welcome contributors who share our philosophy about learning design. Please read our [Contributing Guide](CONTRIBUTING.md) before getting started. This is an opinionated project — we ask that you open a discussion or issue before investing significant time on a contribution.

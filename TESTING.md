@@ -14,7 +14,7 @@ pnpm lint               # Tier 1
 pnpm typecheck          # Tier 1: app, server and test code
 ```
 
-CI (`.github/workflows/ci.yml`) runs `lint`, `typecheck` and `test:coverage`, and posts a coverage summary on the run.
+CI (`.github/workflows/ci.yml`) runs `lint`, `typecheck` and `test:coverage`, and posts a coverage summary on the run. A second job builds the app and runs the Playwright phone smoke test (`pnpm test:e2e`).
 
 ## The four tiers
 
@@ -72,7 +72,19 @@ Current coverage: health check, project CRUD, course/section/activity creation, 
 
 ### Tier 4: End-to-end tests
 
-Full browser tests for critical user journeys (create project → build activity → export). Not implemented yet; when flows stabilize, add Playwright tests in `tests/e2e/`.
+Playwright tests against the **production build**, as it runs on the phone server: login gate on, a throwaway data directory, and a mock OpenAI-compatible model so AI chat runs without a real provider.
+
+```bash
+pnpm build && pnpm test:e2e
+```
+
+- **Where:** `tests/e2e/*.spec.ts`; config in `playwright.config.ts`
+- **How it works:** Playwright starts `tests/e2e/server.ts`, which writes a known passcode, starts the mock model (`tests/e2e/mockLlm.ts`) and runs `.output/server/index.mjs` on 127.0.0.1. Tests use a 390×844 touch viewport.
+- **Phone layout checks:** `expectPhoneFriendly()` in `tests/e2e/layout.ts` fails on sideways scrolling or any control under 44×44px.
+- **Screenshots:** saved to `tests/e2e/screenshots/` (git-ignored); CI uploads them as the `phone-screenshots` artifact.
+- **Routing:** production builds use hash routing (`modules/electron.ts`), so navigate with `page.goto('/#/projects')`.
+
+Current coverage: the phone smoke test (sign in, create a project, the menu, saving an API key, generating a template by chat and previewing it, every main screen's layout, sign out).
 
 ## What to test
 
