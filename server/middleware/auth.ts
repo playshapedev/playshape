@@ -14,7 +14,7 @@ export default defineEventHandler((event) => {
   if (!isAuthEnabled()) return
 
   const { pathname } = getRequestURL(event)
-  if (isPublicPath(pathname)) return
+  if (isPublicPath(pathname, event.method)) return
 
   let session
   try {

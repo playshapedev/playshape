@@ -4,6 +4,7 @@
   "private": true,
   "description": "AI-powered interactive practice activities for learning experience designers",
   "main": "dist-electron/main.js",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",

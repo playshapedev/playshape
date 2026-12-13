@@ -1,3 +1,4 @@
+import { PREVIEW_CSP } from '../utils/auth/previewIsolation'
 /**
  * Static preview shell for the template preview iframe.
  * 
@@ -127,6 +128,10 @@ window.CourseAPI = {
 
 export default defineEventHandler((event) => {
   setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
+  // Template code is untrusted: sandbox this page into an opaque origin however
+  // it is opened (iframe, "open in new window" popup, desktop thumbnail window).
+  // See server/utils/auth/previewIsolation.ts.
+  setHeader(event, 'Content-Security-Policy', PREVIEW_CSP)
   // Short cache for development, can be increased in production
   setHeader(event, 'Cache-Control', 'public, max-age=60')
 
@@ -136,6 +141,29 @@ export default defineEventHandler((event) => {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
+    // The page runs in an opaque origin (sandboxed), where touching
+    // localStorage / sessionStorage throws. Give template code in-memory
+    // stand-ins so components that use them keep working; nothing persists.
+    (function () {
+      function memoryStorage() {
+        var items = new Map();
+        return {
+          getItem: function (k) { k = String(k); return items.has(k) ? items.get(k) : null; },
+          setItem: function (k, v) { items.set(String(k), String(v)); },
+          removeItem: function (k) { items.delete(String(k)); },
+          clear: function () { items.clear(); },
+          key: function (i) { return Array.from(items.keys())[i] ?? null; },
+          get length() { return items.size; },
+        };
+      }
+      ['localStorage', 'sessionStorage'].forEach(function (name) {
+        try { void window[name]; }
+        catch (e) {
+          try { Object.defineProperty(window, name, { value: memoryStorage(), configurable: true }); } catch (_) {}
+        }
+      });
+    })();
+
     // Suppress Tailwind CDN production warning before it loads
     var _origWarn = console.warn;
     console.warn = function() {
@@ -171,9 +199,25 @@ export default defineEventHandler((event) => {
     ${COURSE_API_PREVIEW_SCRIPT}
 
     // ── Media Field Helpers ──────────────────────────────────────
+    // This page has no session, so uploaded images and videos arrive from the
+    // app as Blobs (in each 'update' message) and are shown through blob:
+    // URLs. Without a Blob (e.g. desktop thumbnails), the API URL is used.
+    window.__mediaUrls = {};
+    function resolveMedia(url) { return window.__mediaUrls[url] || url; }
+    function setMedia(media) {
+      var next = {};
+      Object.keys(media || {}).forEach(function (url) {
+        next[url] = window.__mediaUrls[url] || URL.createObjectURL(media[url]);
+      });
+      Object.keys(window.__mediaUrls).forEach(function (url) {
+        if (!next[url]) URL.revokeObjectURL(window.__mediaUrls[url]);
+      });
+      window.__mediaUrls = next;
+    }
+
     window.getImageUrl = function(imageValue) {
       if (!imageValue || !imageValue.assetId || !imageValue.imageId) return null;
-      return '/api/assets/' + imageValue.assetId + '/images/' + imageValue.imageId + '/file';
+      return resolveMedia('/api/assets/' + imageValue.assetId + '/images/' + imageValue.imageId + '/file');
     };
 
     window.getVideoInfo = function(videoValue) {
@@ -186,8 +230,8 @@ export default defineEventHandler((event) => {
       return {
         isEmbed: false,
         embedUrl: null,
-        videoUrl: '/api/assets/' + videoValue.assetId + '/videos/' + videoValue.videoId + '/file',
-        thumbnailUrl: '/api/assets/' + videoValue.assetId + '/videos/' + videoValue.videoId + '/thumbnail'
+        videoUrl: resolveMedia('/api/assets/' + videoValue.assetId + '/videos/' + videoValue.videoId + '/file'),
+        thumbnailUrl: resolveMedia('/api/assets/' + videoValue.assetId + '/videos/' + videoValue.videoId + '/thumbnail')
       };
     };
   </script>
@@ -593,6 +637,7 @@ export default defineEventHandler((event) => {
       }
       else if (data.type === 'update') {
         if (data.depMappings) depMappings = data.depMappings;
+        if (data.media) setMedia(data.media);
         await mountComponent(data.sfc, data.data || {}, data.slotContent || null, data.nuxtUI || null);
       }
       else if (data.type === 'theme') {

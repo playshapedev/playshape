@@ -19,9 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # pnpm version comes from packageManager in package.json
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - uses: actions/setup-node@v4
         with:
@@ -53,9 +52,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # pnpm version comes from packageManager in package.json
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - uses: actions/setup-node@v4
         with:
@@ -64,7 +62,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The smoke test runs against the production build, as the phone server does.
+      # The smoke test runs against the production build, as the phone server does,
+      # including the prebuilt Nuxt UI components the template preview loads.
+      - run: pnpm build:nuxt-ui
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium

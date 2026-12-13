@@ -18,6 +18,8 @@ const ICONIFY_API = 'https://api.iconify.design'
 const CACHE_TTL_DAYS = 30
 
 export default defineEventHandler(async (event) => {
+  // Fetched by the sandboxed template preview (opaque origin); icons are public.
+  setHeader(event, 'Access-Control-Allow-Origin', '*')
   const pathParam = getRouterParam(event, 'icon')
 
   if (!pathParam) {
