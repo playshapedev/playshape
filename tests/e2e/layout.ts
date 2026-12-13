@@ -19,6 +19,10 @@ interface LayoutReport {
  * they get an invisible 44px hit area from main.css instead.
  */
 export async function measureLayout(page: Page): Promise<LayoutReport> {
+  // Let open/close animations (e.g. a dialog scaling in from 95%) finish first.
+  await page.evaluate(() => Promise.all(
+    document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})),
+  ))
   return page.evaluate((min) => {
     const label = (el: Element) => {
       const text = (el as HTMLElement).innerText?.trim()
