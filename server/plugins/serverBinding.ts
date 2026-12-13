@@ -5,7 +5,7 @@ import { checkServerBinding } from '../utils/auth/config'
  * machines without the login gate (see checkServerBinding).
  */
 export default defineNitroPlugin(() => {
-  const problem = checkServerBinding()
+  const problem = checkServerBinding(process.env, !!import.meta.dev)
   if (problem) {
     console.error(`[security] ${problem}`)
     process.exit(1)

@@ -127,7 +127,7 @@ describe('S2: passcode storage', () => {
     writeFileSync(passcodeFile(), '{"broken":true}')
     try {
       const res = await api('/api/projects', { headers: { cookie } })
-      expect(res.status).not.toBe(200)
+      expect(res.status).toBe(503)
     }
     finally {
       writeFileSync(passcodeFile(), original)
@@ -201,6 +201,32 @@ describe('S4: lockout', () => {
     expect(res.status).toBe(429)
     expect(Number(res.headers.get('retry-after'))).toBe(15 * 60)
     expect(res.headers.get('set-cookie')).toBeNull()
+  })
+
+  it('a burst of parallel guesses gets at most 5 evaluated', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => api('/api/auth/login', { method: 'POST', body: { passcode: `parallel ${i}` } })),
+    )
+    const statuses = results.map(r => r.status)
+    expect(statuses.filter(s => s === 401)).toHaveLength(5)
+    expect(statuses.filter(s => s === 429)).toHaveLength(15)
+    // And the lock now holds for the right passcode too.
+    expect((await api('/api/auth/login', { method: 'POST', body: { passcode: PASSCODE } })).status).toBe(429)
+  })
+
+  it('a correct passcode in a parallel burst cannot sneak past a full window', async () => {
+    const guesses = Array.from({ length: 10 }, (_, i) => `wrong ${i}`)
+    guesses.push(PASSCODE)
+    const results = await Promise.all(guesses.map(passcode => api('/api/auth/login', { method: 'POST', body: { passcode } })))
+    expect(results.at(-1)!.status).toBe(429)
+    expect(results.filter(r => r.status === 200)).toHaveLength(0)
+  })
+
+  it('malformed requests do not use up attempts', async () => {
+    for (let i = 0; i < 10; i++) {
+      expect((await api('/api/auth/login', { method: 'POST', body: {} })).status).toBe(400)
+    }
+    await signIn()
   })
 
   it('a successful login resets the failure count', async () => {

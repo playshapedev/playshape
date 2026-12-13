@@ -16,7 +16,15 @@ export default defineEventHandler((event) => {
   const { pathname } = getRequestURL(event)
   if (isPublicPath(pathname)) return
 
-  const session = getRequestSession(event)
+  let session
+  try {
+    session = getRequestSession(event)
+  }
+  catch (error) {
+    // auth.json exists but can't be read or parsed: let nobody in.
+    console.error('[auth] Could not read the passcode file:', error)
+    throw createError({ statusCode: 503, statusMessage: 'Login is misconfigured. Run `pnpm set-passcode` on the server.' })
+  }
   if (session) {
     event.context.authSession = session
     return

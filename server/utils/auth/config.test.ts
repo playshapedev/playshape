@@ -65,8 +65,13 @@ describe('isLoopbackHost', () => {
 })
 
 describe('checkServerBinding', () => {
-  it('ignores development', () => {
-    expect(checkServerBinding({ NODE_ENV: 'development', HOST: '0.0.0.0' })).toBeNull()
+  it('ignores the Nuxt dev server', () => {
+    expect(checkServerBinding({ HOST: '0.0.0.0' }, true)).toBeNull()
+  })
+
+  it('still checks a built server started without NODE_ENV', () => {
+    expect(checkServerBinding({})).toMatch(/all interfaces/)
+    expect(checkServerBinding({ NODE_ENV: 'development', HOST: '0.0.0.0' })).toMatch(/0\.0\.0\.0/)
   })
 
   it('allows a loopback-only production server without the gate (the desktop app)', () => {

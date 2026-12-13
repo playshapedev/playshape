@@ -4,16 +4,18 @@
  *   pnpm set-passcode                 # prompts twice, input hidden
  *   pnpm set-passcode --data-dir DIR  # explicit data directory
  *
- * The data directory is, in order: --data-dir, $PLAYSHAPE_USER_DATA,
- * PLAYSHAPE_USER_DATA from ~/.config/playshape/server.env (written by
- * scripts/phone-server/install.sh), then the dev default ./data.
+ * The data directory is, in order: --data-dir, the folder of
+ * $PLAYSHAPE_DB_PATH, $PLAYSHAPE_USER_DATA, PLAYSHAPE_USER_DATA from
+ * ~/.config/playshape/server.env (written by scripts/phone-server/install.sh),
+ * then the dev default ./data. It is printed, and you confirm, before anything
+ * is written.
  *
  * Setting a passcode signs every device out. Only a scrypt hash is stored, in
  * <data dir>/auth.json with permissions 0600.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Writable } from 'node:stream'
 import { hashPasscode, passcodeFilePath, validatePasscode, writePasscodeRecord } from '../server/utils/auth/passcode'
@@ -33,10 +35,19 @@ function serviceEnvDataDir(): string | undefined {
 function resolveDataDir(): string {
   return resolve(
     argValue('--data-dir')
+    || (process.env.PLAYSHAPE_DB_PATH && dirname(process.env.PLAYSHAPE_DB_PATH))
     || process.env.PLAYSHAPE_USER_DATA
     || serviceEnvDataDir()
     || join(process.cwd(), 'data'),
   )
+}
+
+function promptVisible(question: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  return new Promise(resolvePromise => rl.question(question, (answer) => {
+    rl.close()
+    resolvePromise(answer)
+  }))
 }
 
 /** Reads a line from the terminal without echoing it. */
@@ -67,7 +78,12 @@ async function main() {
 
   const dataDir = resolveDataDir()
   const file = passcodeFilePath(dataDir)
-  console.log(`Setting the Playshape passcode in ${file}`)
+  console.log(`This sets the Playshape passcode in:\n  ${file}`)
+  const answer = await promptVisible('Continue? [y/N] ')
+  if (!/^y(es)?$/i.test(answer.trim())) {
+    console.log('Nothing was changed. Use --data-dir to choose another folder.')
+    process.exit(1)
+  }
 
   const first = await promptHidden('New passcode: ')
   const problem = validatePasscode(first)
