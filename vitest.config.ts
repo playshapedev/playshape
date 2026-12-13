@@ -12,7 +12,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: './coverage',
-      include: ['lib/**/*.ts', 'server/**/*.ts', 'app/utils/**/*.ts', 'app/composables/**/*.ts'],
+      include: ['lib/**/*.ts', 'server/**/*.ts', 'app/utils/**/*.ts', 'app/composables/**/*.ts', 'electron/urlPolicy.ts'],
       exclude: [
         '**/*.test.ts',
         '**/*.spec.ts',

@@ -8,7 +8,11 @@
 
 import { contextBridge, ipcRenderer } from 'electron'
 
-contextBridge.exposeInMainWorld('electron', {
+// Never expose the bridge to the template preview: it runs AI-written code.
+// It is sandboxed into an opaque origin ('null') and served at /preview.
+const isUntrustedPage = window.origin === 'null' || window.location.pathname.startsWith('/preview')
+
+if (!isUntrustedPage) contextBridge.exposeInMainWorld('electron', {
   platform: process.platform,
   isDev: process.env.NODE_ENV !== 'production',
   /** Signal to the main process that the Vue app has rendered. */
