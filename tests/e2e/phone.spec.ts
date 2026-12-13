@@ -163,6 +163,11 @@ test('chat to generate a template, then see it in the Preview tab (U3, U4)', asy
   await page.getByPlaceholder('Describe your activity...').fill('A one-question quiz about handling an upset caller')
   await page.getByTestId('chat-send').click()
   await expect(page.getByText(MOCK_REPLY).first()).toBeVisible({ timeout: 30_000 })
+  // The reply's Markdown is rendered, not shown raw (@nuxtjs/mdc).
+  const chat = page.getByTestId('chat-pane')
+  await expect(chat.locator('li strong', { hasText: 'Fields:' }).first()).toBeVisible()
+  await expect(chat.locator('li code', { hasText: 'v-html' }).first()).toBeVisible()
+  await expect(chat.getByText('**Fields:**')).toHaveCount(0)
   await expectPhoneFriendly(page, 'template chat')
   await snap(page, '06-template-chat')
 

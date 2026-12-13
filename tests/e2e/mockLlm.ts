@@ -12,6 +12,8 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 export const MOCK_MODEL_ID = 'mock-model'
 export const MOCK_QUESTION = 'What should you say first to an upset caller?'
 export const MOCK_REPLY = 'Your quiz is ready. Open the Preview tab to see it.'
+/** Markdown after the reply, to check chat formatting renders (@nuxtjs/mdc). */
+export const MOCK_REPLY_MARKDOWN = '\n\n- **Fields:** question and answer\n- Uses `v-html` for text'
 
 const TEMPLATE_ARGS = {
   fields: [
@@ -244,7 +246,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       return
     }
 
-    sse(res, [chunk({ role: 'assistant', content: MOCK_REPLY }), chunk({}, 'stop')])
+    sse(res, [chunk({ role: 'assistant', content: MOCK_REPLY + MOCK_REPLY_MARKDOWN }), chunk({}, 'stop')])
     return
   }
 
