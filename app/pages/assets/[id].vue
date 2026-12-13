@@ -109,6 +109,10 @@ const chatWidthPct = ref(
 
 const isDragging = ref(false)
 
+// Phone layout: chat and preview become tabs instead of a resizable split.
+const isPhone = useIsPhone()
+const mobilePane = ref<'chat' | 'preview'>('chat')
+
 function onResizeStart(e: PointerEvent) {
   e.preventDefault()
   isDragging.value = true
@@ -150,12 +154,21 @@ function onResizeStart(e: PointerEvent) {
     </div>
   </div>
 
-  <div v-else-if="asset" ref="containerRef" class="h-full flex overflow-hidden">
+  <div
+    v-else-if="asset"
+    ref="containerRef"
+    class="h-full flex overflow-hidden"
+    :class="isPhone ? 'flex-col' : ''"
+  >
+    <MobilePaneTabs v-if="isPhone && !isVideo" v-model="mobilePane" preview-label="Image" preview-icon="i-lucide-image" />
     <!-- Chat Panel (only for image assets) -->
     <template v-if="!isVideo">
       <div
-        class="h-full border-r border-default overflow-hidden flex-shrink-0"
-        :style="{ width: chatWidthPct + '%' }"
+        v-show="!isPhone || mobilePane === 'chat'"
+        class="overflow-hidden"
+        :class="isPhone ? 'flex-1 min-h-0 w-full' : 'h-full border-r border-default flex-shrink-0'"
+        :style="isPhone ? undefined : { width: chatWidthPct + '%' }"
+        data-testid="chat-pane"
       >
         <AssetChat
           :key="chatKey"
@@ -172,6 +185,7 @@ function onResizeStart(e: PointerEvent) {
 
       <!-- Resize Handle -->
       <div
+        v-if="!isPhone"
         class="w-1 h-full cursor-col-resize bg-transparent hover:bg-primary/20 transition-colors flex-shrink-0"
         :class="{ 'bg-primary/30': isDragging }"
         @pointerdown="onResizeStart"
@@ -179,7 +193,12 @@ function onResizeStart(e: PointerEvent) {
     </template>
 
     <!-- Preview Panel -->
-    <div class="flex-1 h-full overflow-hidden">
+    <div
+      v-show="!isPhone || isVideo || mobilePane === 'preview'"
+      class="flex-1 min-h-0 overflow-hidden"
+      :class="isPhone ? '' : 'h-full'"
+      data-testid="preview-pane"
+    >
       <AssetPreview :asset="asset" />
     </div>
 

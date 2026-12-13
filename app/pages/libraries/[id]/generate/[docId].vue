@@ -102,6 +102,10 @@ const chatWidthPct = ref(
 
 const isDragging = ref(false)
 
+// Phone layout: chat and preview become tabs instead of a resizable split.
+const isPhone = useIsPhone()
+const mobilePane = ref<'chat' | 'preview'>('chat')
+
 function onResizeStart(e: PointerEvent) {
   e.preventDefault()
   isDragging.value = true
@@ -241,14 +245,19 @@ onUnmounted(() => {
     ref="containerRef"
     class="flex h-full overflow-hidden"
     :class="[
-      chatPosition === 'right' ? 'flex-row-reverse' : 'flex-row',
+      isPhone ? 'flex-col' : chatPosition === 'right' ? 'flex-row-reverse' : 'flex-row',
       isDragging ? 'select-none' : '',
     ]"
   >
+    <MobilePaneTabs v-if="isPhone" v-model="mobilePane" preview-label="Document" preview-icon="i-lucide-file-text" />
+
     <!-- Chat Panel -->
     <div
-      class="shrink-0 flex flex-col overflow-hidden"
-      :style="{ width: chatWidthPct + '%' }"
+      v-show="!isPhone || mobilePane === 'chat'"
+      class="flex flex-col overflow-hidden"
+      :class="isPhone ? 'flex-1 min-h-0 w-full' : 'shrink-0'"
+      :style="isPhone ? undefined : { width: chatWidthPct + '%' }"
+      data-testid="chat-pane"
     >
       <DocumentChat
         :key="chatKey"
@@ -266,6 +275,7 @@ onUnmounted(() => {
 
     <!-- Resize Handle -->
     <div
+      v-if="!isPhone"
       class="shrink-0 w-px border-l border-default relative group cursor-col-resize hover:border-primary active:border-primary transition-colors"
       @pointerdown="onResizeStart"
     >
@@ -273,7 +283,11 @@ onUnmounted(() => {
     </div>
 
     <!-- Preview Panel -->
-    <div class="flex-1 min-w-0 flex flex-col relative bg-elevated">
+    <div
+      v-show="!isPhone || mobilePane === 'preview'"
+      class="flex-1 min-w-0 min-h-0 flex flex-col relative bg-elevated"
+      data-testid="preview-pane"
+    >
       <!-- Drag overlay -->
       <div v-if="isDragging" class="absolute inset-0 z-10" />
 

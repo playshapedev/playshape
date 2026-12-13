@@ -1041,6 +1041,7 @@ function shouldShowToolDone(toolType: string, input: Record<string, unknown>, ou
           size="sm"
           :disabled="isUploading"
           class="mb-1"
+          aria-label="Attach files"
           @click="openFilePicker"
         />
 
@@ -1066,6 +1067,7 @@ function shouldShowToolDone(toolType: string, input: Record<string, unknown>, ou
             color="error"
             variant="soft"
             size="sm"
+            aria-label="Stop"
             @click="stopGeneration"
           />
           <UButton
@@ -1074,6 +1076,8 @@ function shouldShowToolDone(toolType: string, input: Record<string, unknown>, ou
             variant="ghost"
             size="sm"
             :disabled="(!input.trim() && !hasPending) || isUploading"
+            aria-label="Send"
+            data-testid="chat-send"
             @click="handleSend"
           />
         </div>
@@ -1086,6 +1090,8 @@ function shouldShowToolDone(toolType: string, input: Record<string, unknown>, ou
           type="button"
           class="font-medium hover:text-default transition-colors"
           :class="mode === 'plan' ? 'text-warning' : 'text-primary'"
+          :aria-label="mode === 'plan' ? 'Plan mode: the AI only reads. Switch to Build' : 'Build mode: the AI can make changes. Switch to Plan'"
+          data-testid="chat-mode"
           @click="emit('toggleMode')"
         >
           {{ mode === 'plan' ? 'Plan' : 'Build' }}
