@@ -90,8 +90,9 @@ function buildFieldSchema(field: TemplateField): z.ZodTypeAny {
       break
 
     default:
-      // Unknown field type - accept any value
-      schema = z.unknown()
+      // Unknown field type - accept any value, including none. (Since zod
+      // 4.6, a bare z.unknown() object key must be present.)
+      schema = z.unknown().optional()
   }
 
   // Make optional if not required
