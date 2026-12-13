@@ -27,7 +27,7 @@ const emit = defineEmits<{
       <h3 class="text-lg font-semibold">{{ title }}</h3>
     </template>
     <template #body>
-      <p class="text-sm text-muted">{{ description }}</p>
+      <p class="text-sm text-muted [overflow-wrap:anywhere]">{{ description }}</p>
     </template>
     <template #footer>
       <div class="flex justify-end gap-2">

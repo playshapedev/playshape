@@ -144,6 +144,10 @@ Use cases:
 - **Related activity discovery**: Find existing activities similar to what the designer is building
 - **Duplicate detection**: Flag potentially redundant content or activities
 
+### Skills and Objectives
+
+A project defines **skills** (what learners should be able to do). Each skill has ordered **objectives**: a required observable `statement` (the performance), plus optional `conditions` ("given…") and `criteria` ("to what standard"). Activities link to the skills they practise through `activity_skills`. Rules: a skill and its linked activities always belong to the same project, enforced in the API (`skills.put.ts` checks course → project, section → course and every skill's project). Deleting a project, skill or activity cascades to objectives and links. `sortOrder` is 0–100,000; new items go after the current maximum.
+
 ### Migrations Strategy
 
 Migrations run on every app launch before the UI is ready. Drizzle Kit generates sequential SQL migration files that are committed to git. On desktop, these are bundled via electron-builder's `extraResources` and the migration folder path must resolve correctly in both development and packaged app contexts. On mobile, migration files are bundled as app assets via Capacitor's asset system. Users who skip versions (e.g., v1.0 → v1.5) will have all intermediate migrations applied sequentially on both platforms.
