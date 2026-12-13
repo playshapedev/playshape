@@ -209,6 +209,10 @@ Updates are distributed through the App Store and Play Store. Migrations run on 
 - Migration errors: Fatal — show error dialog and prevent app from loading with corrupt state.
 - Validation errors: Log the Zod error details, show user-friendly message in the UI.
 
+### Pre-merge Review
+
+Every PR gets the standing five-perspective review before merging: security, UX (including 390px phone width), testing, technical standards, and acceptance criteria. The reviewer agents live in `.claude/agents/review-*.md`; run them with `/review-pr <number>`. Merge only when all five pass. See `REVIEWING.md`.
+
 ### Testing Conventions
 
 We follow a **4-tier testing strategy** (details in `TESTING.md`). CI (`.github/workflows/ci.yml`) runs lint, typecheck and all tests on every push to master and every PR.

@@ -85,3 +85,7 @@ Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md). T
 ## License
 
 By contributing to Playshape, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+
+## Review
+
+Every pull request gets the standing five-perspective review before merging (security, UX including phone width, testing, technical standards, acceptance criteria). Include testable acceptance criteria in your PR description (see the PR template). Details: [REVIEWING.md](REVIEWING.md).
