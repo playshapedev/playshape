@@ -266,4 +266,110 @@ describe('Skills API', () => {
     // Limits are inclusive: the maximum lengths are accepted.
     expect((await api(skillsUrl, { method: 'POST', body: { name: 'x'.repeat(200), description: 'y'.repeat(2000) } })).status).toBe(200)
   })
+
+  it('replaces and unlinks an activity\'s skills step by step', async () => {
+    const project = await createProject()
+    const a = await createSkill(project.id, 'Listen')
+    const b = await createSkill(project.id, 'Summarise')
+    const { activity, url } = await createActivity(project.id)
+    const skillsUrl = `/api/projects/${project.id}/skills`
+
+    const linkedTo = async () => {
+      const list = (await api<SkillWithDetails[]>(skillsUrl)).data
+      return Object.fromEntries(list.map(s => [s.name, s.activities.map(x => x.id)]))
+    }
+    const put = (skillIds: string[]) => api<{ skillIds: string[] }>(`${url}/skills`, { method: 'PUT', body: { skillIds } })
+
+    for (const [ids, expected] of [
+      [[a.id], { Listen: [activity.id], Summarise: [] }],
+      // Re-saving an already-linked skill must not conflict.
+      [[a.id, b.id], { Listen: [activity.id], Summarise: [activity.id] }],
+      // Unchecking a skill removes its link.
+      [[b.id], { Listen: [], Summarise: [activity.id] }],
+      [[], { Listen: [], Summarise: [] }],
+    ] as const) {
+      const res = await put([...ids])
+      expect(res.status).toBe(200)
+      expect((await api<{ skillIds: string[] }>(url)).data.skillIds.sort()).toEqual([...ids].sort())
+      expect(await linkedTo()).toEqual(expected)
+    }
+  })
+
+  it('cannot delete another project\'s skill', async () => {
+    const mine = await createProject()
+    const other = await createProject('Other')
+    const skill = await createSkill(other.id, 'Theirs')
+
+    const res = await api(`/api/projects/${mine.id}/skills/${skill.id}`, { method: 'DELETE' })
+    expect(res.status).toBe(404)
+    expect(useDb().select().from(skills).where(eq(skills.id, skill.id)).get()).toBeDefined()
+  })
+
+  it('cannot add, edit or delete objectives on another project\'s skill', async () => {
+    const mine = await createProject()
+    const other = await createProject('Other')
+    const skill = await createSkill(other.id, 'Theirs')
+    const objective = (await api<Objective>(`/api/projects/${other.id}/skills/${skill.id}/objectives`, {
+      method: 'POST',
+      body: { statement: 'Original' },
+    })).data
+    const viaMine = `/api/projects/${mine.id}/skills/${skill.id}/objectives`
+
+    expect((await api(viaMine, { method: 'POST', body: { statement: 'Injected' } })).status).toBe(404)
+    expect((await api(`${viaMine}/${objective.id}`, { method: 'PATCH', body: { statement: 'Changed' } })).status).toBe(404)
+    expect((await api(`${viaMine}/${objective.id}`, { method: 'DELETE' })).status).toBe(404)
+
+    const rows = useDb().select().from(objectives).where(eq(objectives.skillId, skill.id)).all()
+    expect(rows.map(r => r.statement)).toEqual(['Original'])
+  })
+
+  it('keeps objectives in a stable order, also after a delete', async () => {
+    const project = await createProject()
+    const skill = await createSkill(project.id, 'Ordered')
+    const url = `/api/projects/${project.id}/skills/${skill.id}/objectives`
+    const add = async (statement: string) => (await api<Objective>(url, { method: 'POST', body: { statement } })).data
+    const listed = async () => (await api<SkillWithDetails[]>(`/api/projects/${project.id}/skills`)).data[0]!.objectives
+
+    const first = await add('First')
+    const second = await add('Second')
+    await add('Third')
+    expect((await listed()).map(o => [o.statement, o.sortOrder])).toEqual([['First', 0], ['Second', 1], ['Third', 2]])
+
+    await api(`${url}/${second.id}`, { method: 'DELETE' })
+    await add('Fourth')
+    expect((await listed()).map(o => o.statement)).toEqual(['First', 'Third', 'Fourth'])
+    expect(new Set((await listed()).map(o => o.sortOrder)).size).toBe(3)
+
+    // Moving an objective changes the list order; out-of-range values are refused.
+    expect((await api(`${url}/${first.id}`, { method: 'PATCH', body: { sortOrder: 99 } })).status).toBe(200)
+    expect((await listed()).map(o => o.statement)).toEqual(['Third', 'Fourth', 'First'])
+    expect((await api(`${url}/${first.id}`, { method: 'PATCH', body: { sortOrder: -1 } })).status).toBe(400)
+    expect((await api(`${url}/${first.id}`, { method: 'PATCH', body: { sortOrder: 100_001 } })).status).toBe(400)
+  })
+
+  it('reorders skills with sortOrder and refuses out-of-range values', async () => {
+    const project = await createProject()
+    const a = await createSkill(project.id, 'A')
+    await createSkill(project.id, 'B')
+    const listed = async () => (await api<SkillWithDetails[]>(`/api/projects/${project.id}/skills`)).data.map(s => s.name)
+
+    expect(await listed()).toEqual(['A', 'B'])
+    expect((await api(`/api/projects/${project.id}/skills/${a.id}`, { method: 'PATCH', body: { sortOrder: 5 } })).status).toBe(200)
+    expect(await listed()).toEqual(['B', 'A'])
+    expect((await api(`/api/projects/${project.id}/skills/${a.id}`, { method: 'PATCH', body: { sortOrder: -3 } })).status).toBe(400)
+  })
+
+  it('removes an activity\'s skill links when the activity is deleted, keeping other links', async () => {
+    const project = await createProject()
+    const skill = await createSkill(project.id, 'Shared')
+    const one = await createActivity(project.id)
+    const two = await createActivity(project.id)
+    await api(`${one.url}/skills`, { method: 'PUT', body: { skillIds: [skill.id] } })
+    await api(`${two.url}/skills`, { method: 'PUT', body: { skillIds: [skill.id] } })
+
+    expect((await api(one.url, { method: 'DELETE' })).status).toBeLessThan(300)
+
+    const list = (await api<SkillWithDetails[]>(`/api/projects/${project.id}/skills`)).data
+    expect(list[0]!.activities.map(x => x.id)).toEqual([two.activity.id])
+  })
 })

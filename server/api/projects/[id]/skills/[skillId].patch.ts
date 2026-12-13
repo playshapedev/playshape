@@ -6,7 +6,7 @@ const updateSkillSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   // null or blank clears the description
   description: z.string().trim().max(2000).nullable().optional().transform(v => v === null ? '' : v),
-  sortOrder: z.number().int().optional(),
+  sortOrder: z.number().int().min(0).max(100_000).optional(),
 })
 
 export default defineEventHandler(async (event) => {

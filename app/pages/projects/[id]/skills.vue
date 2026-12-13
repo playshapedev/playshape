@@ -129,6 +129,7 @@ async function handleSaveObjective() {
     }
     showObjectiveModal.value = false
     await refresh()
+    toast.add({ title: editingObjectiveId.value ? 'Objective updated' : 'Objective added', color: 'success' })
   }
   catch (e: unknown) {
     showError('Failed to save objective', e)
@@ -209,8 +210,8 @@ async function handleDeleteObjective() {
         <div class="flex items-start gap-3">
           <UIcon name="i-lucide-target" class="size-5 text-primary shrink-0 mt-0.5" />
           <div class="flex-1 min-w-0">
-            <p class="font-medium text-highlighted">{{ skill.name }}</p>
-            <p v-if="skill.description" class="text-sm text-muted mt-0.5">{{ skill.description }}</p>
+            <p class="font-medium text-highlighted [overflow-wrap:anywhere]">{{ skill.name }}</p>
+            <p v-if="skill.description" class="text-sm text-muted mt-0.5 [overflow-wrap:anywhere]">{{ skill.description }}</p>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <UButton
@@ -256,7 +257,7 @@ async function handleDeleteObjective() {
             class="flex items-start gap-2 group"
           >
             <UIcon name="i-lucide-circle-check" class="size-4 text-muted shrink-0 mt-0.5" />
-            <div class="flex-1 min-w-0 text-sm">
+            <div class="flex-1 min-w-0 text-sm [overflow-wrap:anywhere]">
               <p class="text-default">{{ objective.statement }}</p>
               <p v-if="objective.conditions" class="text-xs text-muted">
                 <span class="font-medium">Given:</span> {{ objective.conditions }}
@@ -299,7 +300,7 @@ async function handleDeleteObjective() {
               :key="activity.id"
               :to="`/projects/${projectId}/courses/${activity.courseId}/activities/${activity.id}`"
             >
-              <UBadge color="neutral" variant="subtle" class="hover:bg-elevated">
+              <UBadge color="neutral" variant="subtle" class="hover:bg-elevated max-w-full text-left [overflow-wrap:anywhere]">
                 <UIcon name="i-lucide-puzzle" class="size-3" />
                 {{ activity.name }}
                 <span class="text-dimmed">· {{ activity.courseName }}</span>

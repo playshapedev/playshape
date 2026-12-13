@@ -6,7 +6,7 @@ const updateObjectiveSchema = z.object({
   statement: z.string().trim().min(1).max(1000).optional(),
   conditions: z.string().trim().max(1000).nullable().optional(),
   criteria: z.string().trim().max(1000).nullable().optional(),
-  sortOrder: z.number().int().optional(),
+  sortOrder: z.number().int().min(0).max(100_000).optional(),
 })
 
 export default defineEventHandler(async (event) => {

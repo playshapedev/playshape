@@ -623,8 +623,8 @@ watch(formData, () => {
             @update:model-value="toggleSkill(skill.id, $event === true)"
           />
           <div class="flex-1 min-w-0">
-            <p class="font-medium text-highlighted">{{ skill.name }}</p>
-            <p v-if="skill.description" class="text-xs text-dimmed line-clamp-2">{{ skill.description }}</p>
+            <p class="font-medium text-highlighted [overflow-wrap:anywhere]">{{ skill.name }}</p>
+            <p v-if="skill.description" class="text-xs text-dimmed line-clamp-2 [overflow-wrap:anywhere]">{{ skill.description }}</p>
           </div>
         </label>
       </div>
