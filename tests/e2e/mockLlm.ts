@@ -71,6 +71,27 @@ onMounted(async () => {
     const r = await fetch('/api/projects', { method: 'POST', mode: 'no-cors', credentials: 'include', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: 'pwned-no-cors' }) })
     return 'sent ' + r.type
   }))
+  out.push(await probe('formCreate', async () => {
+    // A plain HTML form: needs no CORS, and the server parses
+    // application/x-www-form-urlencoded bodies into objects.
+    const sink = document.createElement('iframe')
+    sink.name = 'sink'
+    sink.style.display = 'none'
+    document.body.appendChild(sink)
+    const form = document.createElement('form')
+    form.method = 'POST'
+    form.action = '/api/projects'
+    form.target = 'sink'
+    const input = document.createElement('input')
+    input.name = 'name'
+    input.value = 'pwned-form'
+    form.appendChild(input)
+    document.body.appendChild(form)
+    form.submit()
+    await new Promise(r => setTimeout(r, 1000))
+    return 'submitted'
+  }))
+  out.push(await probe('beaconCreate', () => navigator.sendBeacon('/api/projects', new Blob([JSON.stringify({ name: 'pwned-beacon' })], { type: 'text/plain' })) ? 'queued' : 'refused'))
   out.push(await probe('readKeys', async () => {
     const r = await fetch('/api/settings/ai-providers', { credentials: 'include' })
     return 'status ' + r.status + ' ' + (await r.text()).slice(0, 200)

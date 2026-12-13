@@ -31,6 +31,7 @@ async function buildTemplate(name: string, prompt: string): Promise<FrameLocator
   const template = await api<{ id: string }>('post', '/api/templates', { name })
   await page.goto(`/#/templates/${template.id}`)
   await page.waitForLoadState('networkidle')
+  await closeMenu()
   await page.getByTestId('chat-mode').click()
   await expect(page.getByTestId('chat-mode')).toHaveText('Build')
   await page.getByPlaceholder('Describe your activity...').fill(prompt)
@@ -40,6 +41,19 @@ async function buildTemplate(name: string, prompt: string): Promise<FrameLocator
   return page.getByTestId('preview-pane').frameLocator('iframe').first()
 }
 
+/**
+ * Playwright's mouse can brush the left screen edge, which opens the sidebar
+ * on hover (real phones have no hover). Park the mouse and close the menu.
+ */
+async function closeMenu() {
+  await page.mouse.move(195, 600)
+  const menu = page.getByRole('dialog', { name: /dashboardSidebar/ })
+  if (await menu.isVisible()) {
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+  }
+}
+
 async function projectNames(): Promise<string[]> {
   return (await api<Array<{ name: string }>>('get', '/api/projects')).map(p => p.name)
 }
@@ -47,10 +61,17 @@ async function projectNames(): Promise<string[]> {
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext()
   page = await context.newPage()
-  await page.goto('/#/login')
-  await page.getByLabel('Passcode').fill(E2E_PASSCODE)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/#\/projects/)
+  // The phone server needs a login; the desktop-like server has no gate.
+  const status = await (await page.request.get('/api/auth/status')).json() as { enabled: boolean }
+  if (status.enabled) {
+    await page.goto('/#/login')
+    await page.getByLabel('Passcode').fill(E2E_PASSCODE)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/#\/projects/)
+  }
+  else {
+    await page.goto('/#/projects')
+  }
 
   // Use the mock model (it may already be set up by phone.spec.ts).
   const providers = await api<Array<{ id: string, type: string, models: Array<{ modelId: string }> }>>('get', '/api/settings/ai-providers')
@@ -95,6 +116,13 @@ test('AI-written code in the preview cannot use the app as you (P2-P4)', async (
   expect(after).toEqual(before)
   expect(after).not.toContain('pwned-by-preview')
   expect(after).not.toContain('pwned-no-cors')
+  // Blind writes that don't need CORS at all are refused by the server too.
+  expect(results.formCreate).toBe('submitted')
+  expect(results.beaconCreate).toBe('queued')
+  await page.waitForTimeout(1000)
+  const afterBlind = await projectNames()
+  expect(afterBlind).not.toContain('pwned-form')
+  expect(afterBlind).not.toContain('pwned-beacon')
   // Can't reach the app's page, cookies or storage.
   expect(results.hostDom).toMatch(/^blocked: SecurityError/)
   expect(results.cookie).not.toContain('playshape_session')

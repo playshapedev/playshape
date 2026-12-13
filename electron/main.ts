@@ -1,8 +1,9 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, screen, utilityProcess } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, screen, shell, utilityProcess } from 'electron'
 import type { UtilityProcess } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 import { createServer } from 'node:net'
+import { isAppPreviewUrl, windowOpenAction } from './urlPolicy'
 
 // The built directory structure
 //
@@ -290,9 +291,35 @@ async function createWindow() {
   ipcMain.once('app-ready', showWindow)
   setTimeout(showWindow, 10000) // fallback: show after 10s no matter what
 
-  // Inspect element at coordinates (dev only)
-  ipcMain.on('inspect-element', (_event, x: number, y: number) => {
-    mainWindow?.webContents.inspectElement(x, y)
+  // Inspect element at coordinates (dev only: never open DevTools in a packaged app)
+  if (!app.isPackaged) {
+    ipcMain.on('inspect-element', (_event, x: number, y: number) => {
+      mainWindow?.webContents.inspectElement(x, y)
+    })
+  }
+
+  // ── New windows ─────────────────────────────────────────────────────────────
+  // Template previews run AI-written code. The only window the app may open is
+  // its own /preview ("open in new window"), and that one gets no preload
+  // bridge and full Chromium sandboxing. Web links open in the system browser;
+  // anything else (file:, other app pages) is refused.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    const action = windowOpenAction(url, appBaseUrl)
+    if (action === 'allow-preview') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          webPreferences: {
+            preload: undefined,
+            sandbox: true,
+            contextIsolation: true,
+            nodeIntegration: false,
+          },
+        },
+      }
+    }
+    if (action === 'external') void shell.openExternal(url)
+    return { action: 'deny' }
   })
 
   // ── Thumbnail generation ────────────────────────────────────────────────────
@@ -329,10 +356,10 @@ async function createWindow() {
     const THUMBNAIL_HEIGHT = 600
     const CAPTURE_TIMEOUT = 30000 // 30s max wait for render
 
-    // Resolve relative URL against app base URL
-    let fullUrl = args.url
-    if (args.url.startsWith('/') && appBaseUrl) {
-      fullUrl = new URL(args.url, appBaseUrl).toString()
+    // Only ever load the app's own sandboxed /preview page here.
+    const fullUrl = appBaseUrl ? new URL(args.url, appBaseUrl).toString() : args.url
+    if (!isAppPreviewUrl(fullUrl, appBaseUrl)) {
+      throw new Error('Thumbnails can only be generated from the app\'s /preview page')
     }
     console.log(`[thumbnail] Loading URL: ${fullUrl}`)
 

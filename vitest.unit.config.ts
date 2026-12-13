@@ -11,6 +11,7 @@ export default defineConfig({
       'app/utils/**/*.test.ts',
       'app/composables/**/*.test.ts',
       'server/**/*.test.ts',
+      'electron/**/*.test.ts',
     ],
     exclude: [
       'node_modules/**',

@@ -1,7 +1,7 @@
 /**
  * Phone layout checks shared by the e2e tests (acceptance criterion U1).
  */
-import { expect } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 export const MIN_TARGET = 44
@@ -71,11 +71,16 @@ export async function expectPhoneFriendly(page: Page, name: string) {
   expect(report.smallTargets, `${name}: controls under ${MIN_TARGET}px`).toEqual([])
 }
 
+function prefix(): string {
+  const project = test.info().project.name
+  return project === 'phone-chromium' ? '' : `${project}-`
+}
+
 /** Saves a screenshot for the PR description and manual review. */
 export async function snap(page: Page, name: string) {
   // Toasts from earlier steps would cover the header; hide them in the image only.
   await page.screenshot({
-    path: `tests/e2e/screenshots/${name}.png`,
+    path: `tests/e2e/screenshots/${prefix()}${name}.png`,
     style: '[aria-label^="Notifications"] { display: none !important; }',
   })
 }
