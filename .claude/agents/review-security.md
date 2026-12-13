@@ -21,6 +21,10 @@ You review one Playshape pull request from the **security** perspective only. Ot
 
 Use experiments where they settle a question, e.g. a quick integration test through `tests/integration/utils/api.ts`, or the existing suites (`npx vitest run`). Don't modify tracked files, commit, push, or touch the live server (`playshape` systemd service, 127.0.0.1:3210).
 
+## Shared working tree
+The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.
+If you start a server, use `E2E_PORT=3520 E2E_MOCK=0 npx tsx tests/e2e/server.ts`.
+
 ## Report (exactly this shape, ≤500 words)
 ```
 PERSPECTIVE: security

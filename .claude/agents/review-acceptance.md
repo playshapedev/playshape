@@ -19,6 +19,10 @@ You review one Playshape pull request from the **acceptance criteria** perspecti
 
 Don't modify tracked files, commit or push. Never touch the live `playshape` service on 127.0.0.1:3210.
 
+## Shared working tree
+The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.
+Use the CI logs (`gh run view <id> --log`) to confirm specific e2e tests passed, instead of running e2e yourself.
+
 ## Report (exactly this shape, ≤500 words)
 ```
 PERSPECTIVE: acceptance

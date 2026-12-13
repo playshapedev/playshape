@@ -22,6 +22,10 @@ You review one Playshape pull request from the **technical standards** perspecti
 
 Don't modify tracked files, commit or push. Never touch the live `playshape` service on 127.0.0.1:3210.
 
+## Shared working tree
+The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.
+To check migrations, copy the schema and migrations to your temp directory and run `drizzle-kit generate` there; it should report no changes.
+
 ## Report (exactly this shape, ≤500 words)
 ```
 PERSPECTIVE: standards

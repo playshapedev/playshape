@@ -11,7 +11,7 @@ You review one Playshape pull request from the **testing** perspective only. Oth
 - TESTING.md (4 tiers: static, unit next to source, integration in `tests/integration/api/`, e2e in `tests/e2e/` against the production build)
 
 ## What to check
-- **Run the suites:** `npx vitest run --coverage` (record pass/fail, and coverage of the files this PR adds or changes), `pnpm lint`, `pnpm typecheck`. Run e2e if UI or server behaviour changed and it's feasible: `pnpm build:nuxt-ui && pnpm build && pnpm test:e2e`.
+- **Run the suites:** `npx vitest run --coverage` (record pass/fail, and coverage of the files this PR adds or changes), `pnpm lint`, `pnpm typecheck`. Run e2e if UI or server behaviour changed: `pnpm test:e2e` (`.output` is prebuilt from the PR head).
 - **Coverage of new code:** each new route, util or composable has tests at the right tier. New or changed code should be at least 80% line-covered unless it's UI-only and covered by e2e.
 - **Test quality:** tests assert observable behaviour and can fail. No assertions hidden inside `if`, no tautologies, no snapshot-only tests of logic. Error paths are covered (400/404/409 and cross-project access), as are edge cases (empty, max length, ordering, cascade deletes).
 - **Mutation spot-check:** for 1–2 key behaviours, temporarily break the code in a scratch copy (or reason precisely) and confirm a test would fail. Restore everything; leave the working tree clean.
@@ -19,6 +19,10 @@ You review one Playshape pull request from the **testing** perspective only. Oth
 - **CI:** all jobs green, and no tests skipped without a written reason.
 
 Don't commit or push, and leave `git status` as you found it. Never touch the live `playshape` service on 127.0.0.1:3210.
+
+## Shared working tree
+The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.
+Do mutation spot-checks in a separate `git worktree` under your temp directory, then remove it.
 
 ## Report (exactly this shape, ≤500 words)
 ```
