@@ -12,6 +12,8 @@ describe('isAuthEnabled', () => {
 
 describe('isPublicPath', () => {
   it.each([
+    '/',
+    '/index.html',
     '/login',
     '/login/',
     '/api/auth/login',
@@ -27,7 +29,6 @@ describe('isPublicPath', () => {
   })
 
   it.each([
-    '/',
     '/projects',
     '/preview',
     '/api/projects',

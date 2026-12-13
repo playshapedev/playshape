@@ -13,8 +13,17 @@ export function isAuthEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.PLAYSHAPE_AUTH === '1' || env.PLAYSHAPE_AUTH === 'true'
 }
 
-/** Exact paths reachable without a session. */
+/**
+ * Exact paths reachable without a session.
+ *
+ * `/` (and `/login` in dev) serve the SPA shell: static HTML with no user data.
+ * Production builds use hash routing (modules/electron.ts), so every app page
+ * is `/` plus a `#/route` the server never sees; the client-side guard shows
+ * the login screen. All data stays behind /api, which is gated.
+ */
 const PUBLIC_PATHS = new Set([
+  '/',
+  '/index.html',
   '/login',
   '/api/auth/login',
   '/api/auth/logout',
@@ -45,7 +54,7 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix))
 }
 
-/** True for API requests, which get 401 instead of a redirect to /login. */
+/** True for API requests, which get 401 instead of a redirect to the app shell. */
 export function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/')
 }

@@ -53,10 +53,10 @@ describe('S1: everything needs a session', () => {
     expect(res.status).toBe(401)
   })
 
-  it('redirects page requests to /login, keeping where the user was going', async () => {
+  it('redirects other server routes to the app shell, which shows the login screen', async () => {
     const res = await api('/projects/abc?tab=courses')
     expect(res.status).toBe(302)
-    expect(res.headers.get('location')).toBe('/login?redirect=%2Fprojects%2Fabc%3Ftab%3Dcourses')
+    expect(res.headers.get('location')).toBe('/')
   })
 
   it('protects the template preview shell', async () => {
