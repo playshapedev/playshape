@@ -19,8 +19,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Not Found' })
   }
 
-  if (loginLockout.isLocked()) {
-    const retryAfter = Math.ceil(loginLockout.retryAfterMs() / 1000)
+  // Reserve the attempt before any await, so parallel requests can't slip
+  // past the limit while their passcodes are still being hashed.
+  if (!loginLockout.tryBegin()) {
+    // Locked, or the limit is already taken by attempts in flight.
+    const retryAfter = Math.max(1, Math.ceil(loginLockout.retryAfterMs() / 1000))
     setResponseHeader(event, 'Retry-After', retryAfter)
     throw createError({
       statusCode: 429,
@@ -29,26 +32,36 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const parsed = bodySchema.safeParse(await readBody(event).catch(() => null))
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, statusMessage: 'Passcode is required' })
-  }
+  let success = false
+  let counts = true
+  try {
+    const parsed = bodySchema.safeParse(await readBody(event).catch(() => null))
+    if (!parsed.success) {
+      counts = false
+      throw createError({ statusCode: 400, statusMessage: 'Passcode is required' })
+    }
 
-  const record = loadPasscodeRecord()
-  if (!record) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: 'No passcode has been set. Run `pnpm set-passcode` on the server.',
-    })
-  }
+    const record = loadPasscodeRecord()
+    if (!record) {
+      counts = false
+      throw createError({
+        statusCode: 503,
+        statusMessage: 'No passcode has been set. Run `pnpm set-passcode` on the server.',
+      })
+    }
 
-  if (!(await verifyPasscode(parsed.data.passcode, record))) {
-    loginLockout.recordFailure()
-    throw createError({ statusCode: 401, statusMessage: 'Incorrect passcode' })
+    if (!(await verifyPasscode(parsed.data.passcode, record))) {
+      throw createError({ statusCode: 401, statusMessage: 'Incorrect passcode' })
+    }
+    success = true
+    const { token } = createSession(record.id)
+    setSessionCookie(event, token)
+    return { ok: true }
   }
-
-  loginLockout.recordSuccess()
-  const { token } = createSession(record.id)
-  setSessionCookie(event, token)
-  return { ok: true }
+  finally {
+    // Malformed requests and a missing passcode file aren't guesses, so they
+    // release their slot without counting as a failure.
+    if (counts) loginLockout.finish(success)
+    else loginLockout.release()
+  }
 })

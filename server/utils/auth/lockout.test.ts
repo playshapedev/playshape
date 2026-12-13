@@ -52,6 +52,36 @@ describe('LoginLockout', () => {
     expect(lockout.recordFailure()).toBe(false)
   })
 
+  it('counts attempts still in flight against the limit', () => {
+    const lockout = new LoginLockout(clock().now)
+    for (let i = 0; i < MAX_FAILURES; i++) expect(lockout.tryBegin()).toBe(true)
+    expect(lockout.tryBegin()).toBe(false)
+    lockout.finish(false)
+    expect(lockout.tryBegin()).toBe(false) // 1 failure + 4 in flight
+  })
+
+  it('release() frees a slot without counting a failure', () => {
+    const lockout = new LoginLockout(clock().now)
+    for (let i = 0; i < MAX_FAILURES; i++) lockout.tryBegin()
+    lockout.release()
+    expect(lockout.tryBegin()).toBe(true)
+  })
+
+  it('a successful attempt clears earlier failures', () => {
+    const lockout = new LoginLockout(clock().now)
+    lockout.tryBegin()
+    lockout.finish(false)
+    lockout.tryBegin()
+    lockout.finish(true)
+    for (let i = 0; i < MAX_FAILURES; i++) expect(lockout.tryBegin()).toBe(true)
+  })
+
+  it('refuses to begin while locked', () => {
+    const lockout = new LoginLockout(clock().now)
+    for (let i = 0; i < MAX_FAILURES; i++) lockout.recordFailure()
+    expect(lockout.tryBegin()).toBe(false)
+  })
+
   it('reset() lifts an active lockout', () => {
     const lockout = new LoginLockout(clock().now)
     for (let i = 0; i < MAX_FAILURES; i++) lockout.recordFailure()

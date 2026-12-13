@@ -59,7 +59,7 @@ Open that address on your phone and sign in.
 ## Security notes
 
 - Without `PLAYSHAPE_AUTH=1`, a production server refuses to listen on anything but loopback.
-- Only a scrypt hash of the passcode is stored. Five wrong passcodes in 15 minutes lock login for 15 minutes.
+- Only a scrypt hash of the passcode is stored. Five wrong passcodes in 15 minutes lock login for 15 minutes, for everyone: anyone who can reach the server could keep new sign-ins locked out, but devices already signed in keep working (sessions last 30 days).
 - Sessions last 30 days. Signing out, or setting a new passcode, ends them on the server.
 - API keys are write-only: the app never sends them back to the browser.
 - Don't use `tailscale funnel`: that would publish the app to the public internet.

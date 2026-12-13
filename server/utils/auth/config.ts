@@ -72,8 +72,10 @@ export function isLoopbackHost(host: string | undefined): boolean {
  * Nitro's node server listens on every interface when no host is given, so a
  * missing host counts as non-loopback.
  */
-export function checkServerBinding(env: NodeJS.ProcessEnv = process.env): string | null {
-  if (env.NODE_ENV !== 'production') return null
+export function checkServerBinding(env: NodeJS.ProcessEnv = process.env, isDevServer = false): string | null {
+  // Only the Nuxt dev server is exempt. NODE_ENV can't be trusted for this:
+  // `node .output/server/index.mjs` started without it is still a production build.
+  if (isDevServer) return null
   const host = env.NITRO_HOST || env.HOST
   if (isLoopbackHost(host)) return null
   if (isAuthEnabled(env)) return null
