@@ -1,4 +1,4 @@
-import ivm from 'isolated-vm'
+import type ivm from 'isolated-vm'
 
 export interface MigrationResult {
   success: true
@@ -40,8 +40,12 @@ export async function runMigration(
   let isolate: ivm.Isolate | null = null
 
   try {
+    // Imported lazily: isolated-vm is a native addon, and a missing build
+    // should fail this migration, not stop the whole server from starting.
+    const { default: IsolatedVM } = await import('isolated-vm')
+
     // Create an isolated V8 instance with memory limits
-    isolate = new ivm.Isolate({ memoryLimit })
+    isolate = new IsolatedVM.Isolate({ memoryLimit })
 
     // Create a new context (like a fresh browser tab)
     const context = await isolate.createContext()
