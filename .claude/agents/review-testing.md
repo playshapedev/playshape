@@ -22,7 +22,7 @@ Don't commit or push, and leave `git status` as you found it. Never touch the li
 
 ## Shared working tree
 The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.
-Do mutation spot-checks in a separate `git worktree` under your temp directory, then remove it.
+Do mutation spot-checks in a separate `git worktree` under your temp directory (symlink the main tree's `node_modules` and `.nuxt` into it so vitest runs without an install; set `TMPDIR` to your temp directory if `/tmp` is short of space), then remove it.
 
 ## Report (exactly this shape, ≤500 words)
 ```

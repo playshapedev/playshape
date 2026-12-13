@@ -20,4 +20,6 @@ Every pull request is reviewed from five perspectives before it merges, the same
 6. The results go in a PR comment: one line per perspective, blockers fixed, follow-ups.
 7. Merge through the PR (rebase merge; never push directly to master), then deploy the phone server with `scripts/phone-server/deploy.sh`.
 
-Reviewers never modify tracked files, commit, push, or touch the live phone server (`playshape` service on 127.0.0.1:3210). They may build, run tests and start their own servers on other ports.
+Reviewers never modify tracked files, commit, push, or touch the live phone server (`playshape` service on 127.0.0.1:3210). The build is done once before the review; reviewers run tests and start their own servers on other ports.
+
+**Who does what:** contributors write the acceptance criteria (see the PR template) and get CI green. Maintainers run `/review-pr`, fix or request fixes for blockers, merge and deploy. `/review-pr` runs the PR's own code (install, build, tests), so for a PR from outside the team, a maintainer reads the diff first.

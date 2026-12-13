@@ -17,9 +17,9 @@ You review one Playshape pull request from the **security** perspective only. Ot
 - **Injection:** no raw SQL outside the sqlite-vec exception, no `v-html` or `innerHTML` of user- or AI-controlled text (except template content inside the sandboxed preview), no shell or path built from input.
 - **Preview isolation:** nothing adds `allow-same-origin` or `allow-top-navigation` or gives the preview a credential. `crossSite.ts` is not weakened.
 - **Destructive operations:** cascades and deletes behave as intended. Migrations can't lose existing data (`ALTER`/`DROP` on existing tables, default values).
-- **Dependencies:** new packages are needed, at least 14 days old (`.npmrc`), and `pnpm audit --prod --audit-level high` still passes.
+- **Dependencies:** new packages are needed, at least 14 days old (`.npmrc`), and `pnpm audit --prod --audit-level high` still passes. Also check full `pnpm audit` for devDependencies that get bundled into what ships (Nitro/h3/devalue, Nuxt UI's editor libraries, Electron).
 
-Use experiments where they settle a question, e.g. a quick integration test through `tests/integration/utils/api.ts`, or the existing suites (`npx vitest run`). Don't modify tracked files, commit, push, or touch the live server (`playshape` systemd service, 127.0.0.1:3210).
+Use experiments where they settle a question: run the existing suites (`npx vitest run`), or start your own server (below) and probe it with `curl`. Don't modify tracked files, commit, push, or touch the live server (`playshape` systemd service, 127.0.0.1:3210).
 
 ## Shared working tree
 The five reviewers run in parallel in the same checkout. Never run `git checkout`, `git stash`, `git reset`, or edit or create files in the repo; write scratch files under your own temp directory. Don't run `pnpm install`, `pnpm build` or `pnpm build:nuxt-ui`: `.output` was built from the PR head before the review started. Only `review-testing` runs `pnpm test:e2e`.

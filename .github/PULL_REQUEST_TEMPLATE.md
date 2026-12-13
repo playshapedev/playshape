@@ -24,9 +24,19 @@ Closes #<!-- issue number -->
 - [ ] This PR is focused on a single concern
 - [ ] I've described *why* this change is needed, not just *what* changed
 
+## Acceptance criteria → proof
+
+<!-- Testable statements, each with the code and the test or evidence that proves it. The acceptance reviewer blocks without this section. -->
+
+- [ ] **A1 – <what is true when this is done>.** Proof: <test name / command / file:line>
+
+## Known gaps and follow-ups
+
+<!-- Anything not done, limitations, and follow-up work. "None" is fine. -->
+
 ## Pre-merge review
 
-<!-- Run /review-pr <number> (see REVIEWING.md) and paste one line per perspective. Merge only when all five pass. -->
+<!-- Maintainers: run /review-pr <number> (see REVIEWING.md). It posts the results as a PR comment; paste the table here or write "see review comment". Merge only when all five pass. -->
 
 | Perspective | Verdict | Summary |
 |---|---|---|
