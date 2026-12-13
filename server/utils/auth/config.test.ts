@@ -24,8 +24,17 @@ describe('isPublicPath', () => {
     '/_fonts/inter.woff2',
     '/favicon.ico',
     '/apple-touch-icon.png',
+    '/nuxt-ui/shared.js',
+    '/nuxt-ui/components/Button.js',
+    '/api/icons/lucide/check',
   ])('allows %s', (path) => {
     expect(isPublicPath(path)).toBe(true)
+  })
+
+  it('makes icons public for reading only', () => {
+    expect(isPublicPath('/api/icons/lucide/check', 'HEAD')).toBe(true)
+    expect(isPublicPath('/api/icons/lucide/check', 'POST')).toBe(false)
+    expect(isPublicPath('/api/icons/lucide/check', 'DELETE')).toBe(false)
   })
 
   it.each([

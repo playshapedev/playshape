@@ -38,20 +38,25 @@ const PUBLIC_PATHS = new Set([
 
 /**
  * Path prefixes reachable without a session: the compiled SPA bundle and
- * self-hosted fonts, which the login page needs to render. Neither contains
- * user data.
+ * self-hosted fonts, which the login page needs to render, and what the
+ * sandboxed template preview loads (it has no session cookie): the prebuilt
+ * Nuxt UI component modules and icon SVGs from Iconify. None contain user data.
  */
-const PUBLIC_PREFIXES = ['/_nuxt/', '/_fonts/']
+const PUBLIC_PREFIXES = ['/_nuxt/', '/_fonts/', '/nuxt-ui/']
+
+/** Public GET-only API prefixes (see PUBLIC_PREFIXES). */
+const PUBLIC_API_GET_PREFIXES = ['/api/icons/']
 
 /** True if a request path may be served without a session. */
-export function isPublicPath(pathname: string): boolean {
+export function isPublicPath(pathname: string, method = 'GET'): boolean {
   // Refuse anything that could be normalized differently downstream.
   if (pathname.includes('..') || pathname.includes('\\') || /%2e|%2f|%5c/i.test(pathname)) {
     return false
   }
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (PUBLIC_PATHS.has(path)) return true
-  return PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix))
+  if (PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix))) return true
+  return (method === 'GET' || method === 'HEAD') && PUBLIC_API_GET_PREFIXES.some(prefix => pathname.startsWith(prefix))
 }
 
 /** True for API requests, which get 401 instead of a redirect to the app shell. */
