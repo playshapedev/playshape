@@ -23,3 +23,14 @@ Every pull request is reviewed from five perspectives before it merges, the same
 Reviewers never modify tracked files, commit, push, or touch the live phone server (`playshape` service on 127.0.0.1:3210). The build is done once before the review; reviewers run tests and start their own servers on other ports.
 
 **Who does what:** contributors write the acceptance criteria (see the PR template) and get CI green. Maintainers run `/review-pr`, fix or request fixes for blockers, merge and deploy. `/review-pr` runs the PR's own code (install, build, tests), so for a PR from outside the team, a maintainer reads the diff first.
+
+## Reporting to the owner
+
+When a milestone is deployed, or anything is ready for the owner to review or try, the report gives a **direct link with the full path to each page where it lives**. Tap-by-tap directions can follow the link but never replace it.
+
+- **Host:** the phone server's address, from `tailscale serve status` on the server, e.g. `https://<phone-server>`. Don't commit the real hostname; this repo is public.
+- **Path:** production builds use hash routing, so the route goes after `/#/`, e.g. `https://<phone-server>/#/projects/<projectId>/skills`.
+- **IDs:** use real IDs from the server's data (API or database), so each link lands on the exact page, not a list.
+- **Sign-in:** links survive the login screen; signing in returns to the linked page.
+- **List every page:** one link per page involved, e.g. both the Skills tab and the activity page for a feature that spans the two.
+

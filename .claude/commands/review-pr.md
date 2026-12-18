@@ -18,4 +18,4 @@ Run the standing pre-merge review for PR #$ARGUMENTS, as described in REVIEWING.
    The five reviewers share one working tree, so each agent file sets its own rules: nobody checks out, stashes or edits files in the repo, nobody rebuilds, only `review-testing` runs `pnpm test:e2e` (ports 3396/3398/3399), and the others use their own ports (UX 3510, security 3520).
 3. Collect the five reports. The PR may merge only when **every VERDICT is PASS**. For each `blocker`: fix it on the PR branch, push, wait for CI, then re-run just the perspective(s) that blocked.
 4. Post one PR comment with the results: a table with one row per perspective (verdict + the SUMMARY line), the blockers fixed (with commits), and the remaining `should-fix` / `follow-up` items. Use `gh pr comment $ARGUMENTS --body-file <file>`.
-5. Report the same table back to the user.
+5. Report the same table back to the user. Wherever you ask them to review or try something, give a direct full-path link to each page involved (`https://<phone-server>/#/<route>` with real IDs; see "Reporting to the owner" in REVIEWING.md).

@@ -30,6 +30,12 @@ Closes #<!-- issue number -->
 
 - [ ] **A1 – <what is true when this is done>.** Proof: <test name / command / file:line>
 
+## Where to try it
+
+<!-- A direct link with the full path to each page this PR changes, on the phone server: https://<phone-server>/#/<route> with real IDs (see REVIEWING.md, "Reporting to the owner"). Don't put the real hostname in public PRs; use <phone-server>. -->
+
+- <page>: `https://<phone-server>/#/<route>`
+
 ## Known gaps and follow-ups
 
 <!-- Anything not done, limitations, and follow-up work. "None" is fine. -->
