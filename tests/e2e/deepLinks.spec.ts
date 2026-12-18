@@ -2,7 +2,9 @@
  * Links to a page survive the login screen (REVIEWING.md, "Reporting to the
  * owner"): reports send the owner straight to pages like
  * https://<phone-server>/#/projects/<id>/skills, and that must still work when
- * the session has ended.
+ * the session has ended. These are end-to-end smoke tests; the timing-sensitive
+ * part (a 401 arriving mid-navigation, several at once) is pinned down
+ * deterministically in app/utils/sessionExpiry.test.ts.
  */
 import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
@@ -19,6 +21,7 @@ async function makeProject(browser: Browser): Promise<string> {
   await signIn(page)
   await expect(page).toHaveURL(/#\/projects/)
   const res = await page.request.post('/api/projects', { data: { name: 'Deep link target' } })
+  expect(res.ok(), `POST /api/projects → ${res.status()}`).toBe(true)
   const project = await res.json() as { id: string }
   await page.context().close()
   return project.id
@@ -32,7 +35,7 @@ test('a link opened while signed out lands on that page after sign-in', async ({
   await expect(page).toHaveURL(new RegExp(`#/login\\?redirect=.*${id}.*skills`))
   await signIn(page)
   await expect(page).toHaveURL(new RegExp(`#/projects/${id}/skills$`))
-  await expect(page.getByRole('heading', { name: 'Skills' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Skills', exact: true })).toBeVisible()
 })
 
 test('a link opened in an open app after the session ended also lands on that page', async ({ browser }) => {

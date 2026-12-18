@@ -211,7 +211,7 @@ Updates are distributed through the App Store and Play Store. Migrations run on 
 
 ### Pre-merge Review
 
-Every PR gets the standing five-perspective review before merging: security, UX (including 390px phone width), testing, technical standards, and acceptance criteria. The reviewer agents live in `.claude/agents/review-*.md`; run them with `/review-pr <number>`. Merge only when all five pass. See `REVIEWING.md`.
+Every PR gets the standing five-perspective review before merging: security, UX (including 390px phone width), testing, technical standards, and acceptance criteria. The reviewer agents live in `.claude/agents/review-*.md`; run them with `/review-pr <number>`. Merge only when all five pass. Anything the owner should review or try is reported with a direct full-path link to each page (`https://<phone-server>/#/<route>`), not just directions. See `REVIEWING.md`, including "Reporting to the owner".
 
 ### Testing Conventions
 

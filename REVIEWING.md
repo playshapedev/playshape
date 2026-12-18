@@ -30,7 +30,6 @@ When a milestone is deployed, or anything is ready for the owner to review or tr
 
 - **Host:** the phone server's address, from `tailscale serve status` on the server, e.g. `https://<phone-server>`. Don't commit the real hostname; this repo is public.
 - **Path:** production builds use hash routing, so the route goes after `/#/`, e.g. `https://<phone-server>/#/projects/<projectId>/skills`.
-- **IDs:** use real IDs from the server's data (API or database), so each link lands on the exact page, not a list.
+- **IDs:** in reports to the owner (chat, comments), use the real host and real IDs from the server's data (API or database), so each link lands on the exact page, not a list. In public PR text, use placeholders such as `https://<phone-server>/#/projects/<projectId>/skills`.
 - **Sign-in:** links survive the login screen; signing in returns to the linked page.
 - **List every page:** one link per page involved, e.g. both the Skills tab and the activity page for a feature that spans the two.
-
