@@ -62,6 +62,13 @@ describe('createSessionExpiryHandler', () => {
     expect(goToLogin).toHaveBeenCalledWith('/projects/p1/skills')
   })
 
+  it('after an aborted or redirected navigation, forgets the target it never reached', () => {
+    nav.startNavigation('/projects/p1/skills')
+    nav.finishNavigation('/projects') // a guard aborted it; the user stayed put
+    onResponseError('/api/projects', 401)
+    expect(goToLogin).toHaveBeenCalledWith('/projects')
+  })
+
   it('several 401s at once redirect only once, to the first target', () => {
     nav.startNavigation('/projects/p1/skills')
     onResponseError('/api/projects/p1', 401)
