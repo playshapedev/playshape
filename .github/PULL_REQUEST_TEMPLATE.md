@@ -32,7 +32,7 @@ Closes #<!-- issue number -->
 
 ## Where to try it
 
-<!-- A direct link with the full path to each page this PR changes, on the phone server: https://<phone-server>/#/<route> with real IDs (see REVIEWING.md, "Reporting to the owner"). Don't put the real hostname in public PRs; use <phone-server>. -->
+<!-- A link with the full path to each page this PR changes: https://<phone-server>/#/<route>, with placeholders like <projectId> (this repo is public; real hosts and IDs go in the report to the owner, see REVIEWING.md "Reporting to the owner"). "None (no UI change)" is fine. -->
 
 - <page>: `https://<phone-server>/#/<route>`
 
